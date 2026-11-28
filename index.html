@@ -253,6 +253,24 @@
   .hgrande2 { font-size:30px; font-weight:800; letter-spacing:-.6px; margin:6px 0 0; font-variant-numeric:tabular-nums; }
   .hrango { font-size:12.5px; color:var(--sec); margin-top:4px; }
   @media (max-width:360px) { .hk .v { font-size:16px; } .hres .hgrande { font-size:30px; } .pestanas button { font-size:12.5px; } }
+
+  .fh{margin:16px 0;padding:16px;background:#fff;border:1px solid var(--borde);border-radius:14px;color:var(--tinta)}
+  .fh[hidden]{display:none}.fh summary{cursor:pointer;font-weight:700;color:var(--azul)}
+  .fh h2{margin:0 0 12px;font-size:20px}.fh details,.fh p{margin:8px 0;font-size:13px}
+  .fh .fh-filtros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+  .fh label{display:grid;align-content:start;gap:4px;font-size:13px;color:var(--sec)}
+  .fh select,.fh input,.fh button{font:inherit;color:var(--tinta);border:1px solid #b8c2d1;border-radius:6px;padding:6px;background:#fff;max-width:100%;min-width:0}
+  .fh input,.fh select{width:100%}.fh button{cursor:pointer}.fh button:focus-visible,.fh select:focus-visible,.fh input:focus-visible{outline:3px solid #4389ef;outline-offset:2px}
+  .fh .fh-acciones{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px}
+  .fh .fh-horas{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:9px 0}
+  .fh .fh-horas button{font-size:12px;font-variant-numeric:tabular-nums;padding:6px 1px}.fh .fh-horas button[aria-pressed=true]{color:#fff;background:var(--azul);border-color:var(--azul)}
+  .fh .fh-total{font-size:23px;font-weight:750;margin:4px 0}.fh .fh-metas{color:var(--sec)}
+  .fh table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  .fh th,.fh td{border-bottom:1px solid var(--borde);padding:5px 3px;text-align:right}.fh th:first-child,.fh td:first-child{text-align:left}
+  .fh .fh-barras{display:flex;align-items:end;gap:3px;height:61px;border-bottom:1px solid var(--borde);margin:12px 0 4px}
+  .fh .fh-barras i{flex:1;background:var(--azul);min-width:0;border-radius:3px 3px 0 0}
+  .fh .fh-eje{display:flex;justify-content:space-between;font-size:10px;color:var(--sec)}
+  @media(max-width:410px){.fh .fh-horas{grid-template-columns:repeat(6,minmax(0,1fr))}.fh .fh-filtros{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -260,12 +278,135 @@
   <div class="cab"><span id="fecha">Facturación de hoy</span>
     <span class="estado"><span class="punto" id="punto"></span><span id="estado">cargando…</span></span></div>
   <!-- Pestañas: «Hoy» es la vista de siempre; las demás las dibuja historico.js -->
-  <nav class="pestanas" id="pestanas" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-tab="hoy" class="activa" aria-selected="true">Hoy</button><button type="button" role="tab" data-tab="historico" aria-selected="false">Histórico</button><button type="button" role="tab" data-tab="sucursales" aria-selected="false">Sucursales</button><button type="button" role="tab" data-tab="pronostico" aria-selected="false">Pronóstico</button></nav>
+  <nav class="pestanas" id="pestanas" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-tab="hoy" class="activa" aria-selected="true">Hoy</button><button type="button" role="tab" data-tab="horas" aria-selected="false">Por hora</button><button type="button" role="tab" data-tab="historico" aria-selected="false">Histórico</button><button type="button" role="tab" data-tab="sucursales" aria-selected="false">Sucursales</button><button type="button" role="tab" data-tab="pronostico" aria-selected="false">Pronóstico</button></nav>
   <div class="aviso" id="aviso"></div>
   <div id="contenido"></div>
   <div id="vistaHist" hidden></div>
+  <section class="fh" id="fhPanel" hidden><h2>Ventas por hora</h2>
+    <div class="fh-filtros"><label>Sucursal<select id="fhSucursal"><option value="">Todas las sucursales</option></select></label>
+    <label>Fecha de venta<input type="date" id="fhFecha"></label></div>
+    <div class="fh-acciones"><button type="button" id="fhHoy">Hoy</button><button type="button" id="fhAnterior">Día anterior</button><button type="button" id="fhSiguiente">Día siguiente</button><button type="button" id="fhActualizar">Actualizar</button></div>
+    <p>Ventas propias en USD. Plade entrega el importe horario sin separar las ventas al menor y al mayor.</p>
+    <div class="fh-acciones"><b>Horas incluidas</b><button type="button" id="fhTodas">Todas</button><button type="button" id="fhNinguna">Ninguna</button></div>
+    <div class="fh-horas" id="fhHoras" role="group" aria-label="Horas de Venezuela"></div>
+    <p id="fhEstado" role="status"></p>
+    <div id="fhResultados" hidden><div class="fh-total" id="fhVenta"></div><p class="fh-metas" id="fhMetrica"></p>
+      <div class="fh-barras" id="fhBarras" aria-hidden="true"></div><div class="fh-eje" aria-hidden="true"><span>00:00</span><span>12:00</span><span>23:00</span></div>
+      <table><thead><tr><th>Hora</th><th>Ventas (USD)</th><th>Tickets</th><th>Unidades</th></tr></thead><tbody id="fhDetalle"></tbody></table>
+    </div>
+  </section>
   <div class="pie">Datos de Plade en tiempo real</div>
 </main>
+
+<script>
+var facturacionHoraria = (function () {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const panel = el('fhPanel'), date = el('fhFecha'), branch = el('fhSucursal');
+  const selected = new Set(Array.from({length:24}, (_,h) => h));
+  const money = new Intl.NumberFormat('es-VE', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const count = new Intl.NumberFormat('es-VE');
+  let seq = 0, ready = false, active = false, pending = false, response = null, followToday = true;
+  function today() {
+    const pieces = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Caracas',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    return ['year','month','day'].map(k => pieces.find(p => p.type===k).value).join('-');
+  }
+  function valid(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s && s<=today(); }
+  function hh(h) {return String(h).padStart(2,'0')+':00';}
+  function completeSum(rows,key) {
+    return rows.length && rows.every(r => Number.isFinite(r[key])) ? rows.reduce((sum,r)=>sum+r[key],0) : null;
+  }
+  function fmt(v,f) {return v===null?'—':f.format(v);}
+  function draw(){
+    const data=response;
+    el('fhResultados').hidden=!data;
+    for(const b of el('fhHoras').children)b.setAttribute('aria-pressed',String(selected.has(Number(b.dataset.h))));
+    if(!data)return;
+    const map=new Map(data.horas.map(r=>[r.hora,r]));
+    const list=[...selected].sort((a,b)=>a-b);
+    const rows=list.map(h=>map.get(h)).filter(Boolean);
+    const net=completeSum(rows,'ventas');
+    el('fhVenta').textContent=net===null?'—':'$'+fmt(net,money);
+    el('fhMetrica').textContent=fmt(completeSum(rows,'transacciones'),count)+' tickets · '+fmt(completeSum(rows,'unidades'),count)+' unidades';
+    const state = !list.length?'Elige una o más horas.':!map.size?'Sin registros horarios disponibles para esta fecha y sucursal.':rows.length+' de '+list.length+' horas seleccionadas con registros.';
+    el('fhEstado').textContent=state;
+    const chart=el('fhBarras'),body=el('fhDetalle');
+    chart.replaceChildren();body.replaceChildren();
+    const max=Math.max(1,...rows.map(r=>Math.abs(r.ventas||0)));
+    for(let h=0;h<24;h++){
+      const row=map.get(h),val=row?row.ventas:null,bar=document.createElement('i');
+      bar.style.height=selected.has(h)&&Number.isFinite(val)?Math.max(1,Math.abs(val)/max*60)+'px':'0px';chart.appendChild(bar);
+      if(!selected.has(h))continue;
+      const tr=document.createElement('tr');
+      for(const value of [hh(h),fmt(val,money),fmt(row?row.transacciones:null,count),fmt(row?row.unidades:null,count)]){
+        const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+  }
+  function syncDate() {
+    const max=today();date.max=max;if(followToday)date.value=max;
+    el('fhSiguiente').disabled=!valid(date.value)||date.value>=max;
+  }
+  function load() {
+    syncDate();
+    const ticket=++seq,day=date.value,id=branch.value;
+    response=null;pending=false;draw();
+    if(!active)return;
+    if(!valid(day)){el('fhEstado').textContent='Selecciona una fecha válida hasta hoy.';return;}
+    if(!ready){el('fhEstado').textContent='Esperando acceso a los datos de Plade.';return;}
+    el('fhEstado').textContent='Consultando las ventas por hora…';pending=true;
+    function failure(){if(ticket!==seq)return;pending=false;response=null;draw();el('fhEstado').textContent='No se pudo consultar Plade. Puedes volver a intentar con Actualizar.';}
+    function success(data){
+      if(ticket!==seq)return;
+      if(!data||data.error||data.fecha!==day||!Array.isArray(data.horas)){failure();return;}
+      const hours=new Set();
+      for(const r of data.horas){
+        if(!r||!Number.isInteger(r.hora)||r.hora<0||r.hora>23||hours.has(r.hora)||![r.ventas,r.transacciones,r.unidades].every(v=>v===null||Number.isFinite(v))){failure();return;}
+        hours.add(r.hora);
+      }
+      response=data;pending=false;draw();
+    }
+    const k=clave();
+    if(!k){failure();return;}
+    const params=new URLSearchParams({formato:'horas',k:k,fecha:day,sucursal:id});
+    fetch(API+'?'+params.toString(),{cache:'no-store',referrerPolicy:'no-referrer'})
+      .then(r=>{if(!r.ok)throw Error();return r.json();})
+      .then(r=>{if(r&&r.ok)success(r.datos);else failure();},failure);
+  }
+  function branchData(d){
+    const old=branch.value;
+    const choices=new Map();
+    for(const r of (Array.isArray(d.sucursalesHorarias)?d.sucursalesHorarias:d.filas||[])){if(r.id!==null&&r.id!==undefined&&String(r.id)!=='')choices.set(String(r.id),String(r.nombre));}
+    branch.replaceChildren(new Option('Todas las sucursales',''));
+    for(const [id,name] of [...choices].sort((a,b)=>a[1].localeCompare(b[1],'es')))branch.add(new Option(name,id));
+    if(choices.has(old))branch.value=old;
+    const changed=old!==branch.value;
+    const first=!ready;ready=true;
+    if(active && (first||changed||(!pending && followToday)))load();
+  }
+  function show(on){
+    active=on;
+    if(panel.tagName!=='DETAILS')panel.hidden=!on;
+    if(on)load();else{seq++;pending=false;response=null;draw();}
+  }
+  function changeDay(offset){
+    const ref=valid(date.value)?date.value:today(),d=new Date(ref+'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate()+offset);const iso=d.toISOString().slice(0,10);
+    if(valid(iso)){followToday=false;date.value=iso;load();}
+  }
+  el('fhAnterior').onclick=()=>changeDay(-1);el('fhSiguiente').onclick=()=>changeDay(1);
+  el('fhHoy').onclick=()=>{followToday=true;load();};
+  el('fhActualizar').onclick=load;date.onchange=()=>{followToday=false;load();};branch.onchange=load;
+  for(let h=0;h<24;h++){const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=hh(h);
+    b.onclick=()=>{if(selected.has(h))selected.delete(h);else selected.add(h);draw();};el('fhHoras').appendChild(b);}
+  el('fhTodas').onclick=()=>{for(let h=0;h<24;h++)selected.add(h);draw();};
+  el('fhNinguna').onclick=()=>{selected.clear();draw();};
+  if(panel.tagName==='DETAILS')panel.addEventListener('toggle',()=>show(panel.open));
+  syncDate();draw();
+  return {actualizarSucursales:branchData,mostrar:show};
+})();
+</script>
 <script>
   // Dirección de la app web de Apps Script (modo datos). La clave va en el link después de #k= y nunca llega a GitHub.
   var API = 'https://script.google.com/macros/s/AKfycbyBAqww70el0Vcrl-6SbSuQYJ7-CoPuhq3YRMWZXV7xk3mMxPBKv1pbwheMi2lDGtrc1Q/exec';
@@ -328,6 +469,7 @@
     cortes: 'Con cortes guardados por esta página cada 10 minutos (Plade no respondió el reporte por hora).'
   };
   function pintar(d) {
+    facturacionHoraria.actualizarSucursales(d);
     var ref = fechaCorta(d.sem), si = d.sinIva, h = [];
     document.getElementById('fecha').textContent = 'Facturación de hoy · ' + fechaCorta(d.hoy);
     // Comparación a la misma hora del mismo día de la semana pasada (semHora); el cierre de ese día va aparte, sin color.
@@ -1750,7 +1892,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   var DSEM_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   var ORDEN_SEM = [1, 2, 3, 4, 5, 6, 0];
   var PERIODOS = [['30', '30 días'], ['90', '90 días'], ['365', '12 meses'], ['todo', 'Todo']];
-  var PESTANAS = ['hoy', 'historico', 'sucursales', 'pronostico'];
+  var PESTANAS = ['hoy', 'horas', 'historico', 'sucursales', 'pronostico'];
 
   var S = {
     tab: 'hoy', periodo: '90', iva: true,
@@ -2026,7 +2168,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     vista.addEventListener('click', alTocar);
     vista.addEventListener('change', alCambiar);
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && S.tab !== 'hoy' && S.cargadoEn && Date.now() - S.cargadoEn > UNA_HORA) pedirHistorico();
+      if (!document.hidden && S.tab !== 'hoy' && S.tab !== 'horas' && S.cargadoEn && Date.now() - S.cargadoEn > UNA_HORA) pedirHistorico();
     });
   }
 
@@ -2034,7 +2176,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     // Corre con cada recarga del modo json (cada minuto).
     // 1) Con la página abierta en una pestaña del histórico, se refresca si pasó más de 1 hora o cambió el día.
     //    Si un intento falla, se espera al menos 5 minutos antes del siguiente.
-    if (S.tab !== 'hoy' && !S.cargando && S.cargadoEn && Date.now() - S.intentoEn > 300000) {
+    if (S.tab !== 'hoy' && S.tab !== 'horas' && !S.cargando && S.cargadoEn && Date.now() - S.intentoEn > 300000) {
       var dia = S.hoy && S.hoy.hoy;
       var cambioDia = dia && (S.cargadoPara ? dia !== S.cargadoPara : S.datos && S.datos.hasta && dia > Est.sumarDias(S.datos.hasta, 1));
       if (Date.now() - S.cargadoEn > UNA_HORA || cambioDia) { pedirHistorico(); return; }
@@ -2060,6 +2202,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     }
     var vista = document.getElementById('vistaHist'), cont = document.getElementById('contenido');
     destruirGraficas();
+    facturacionHoraria.mostrar(t==='horas');
+    if(t==='horas'){vista.hidden=true;vista.innerHTML='';cont.style.display='none';return;}
     if (t === 'hoy') { vista.hidden = true; vista.innerHTML = ''; cont.style.display = ''; return; }
     cont.style.display = 'none';
     vista.hidden = false;
@@ -2075,7 +2219,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
 
   /* Dibuja la pestaña visible con el estado actual (carga, avance, error o datos). */
   function dibujar(silencioso) {
-    if (S.tab === 'hoy') return;
+    if (S.tab === 'hoy' || S.tab === 'horas') return;
     var vista = document.getElementById('vistaHist');
     if (!S.prep) {
       destruirGraficas();
