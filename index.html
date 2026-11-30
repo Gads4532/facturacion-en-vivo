@@ -107,6 +107,14 @@
   .pestanas button:focus-visible { outline:2px solid var(--azul2); outline-offset:1px; }
   #vistaHist[hidden] { display:none; }
   #vistaHist { font-size:14px; }
+  #diaControles { margin:14px 0; display:grid; gap:10px; }
+  #diaControles[hidden], #cabDia[hidden], .cab[hidden], #aviso[hidden] { display:none; }
+  .dia-fecha, .dia-modos { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  #diaControles button, #diaControles input { font:inherit; font-size:14px; padding:8px 10px; border-radius:9px; border:1px solid #C6CCDC; background:#fff; color:var(--tinta); }
+  #diaControles button { cursor:pointer; min-height:38px; }
+  #diaControles button:disabled { opacity:.45; cursor:default; }
+  #diaControles button[aria-pressed="true"] { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .dia-fecha label { font-size:13px; font-weight:600; }
 
   /* Controles: período e IVA */
   .hctl { margin-top:12px; }
@@ -262,7 +270,9 @@
   .fh select,.fh input,.fh button{font:inherit;color:var(--tinta);border:1px solid #b8c2d1;border-radius:6px;padding:6px;background:#fff;max-width:100%;min-width:0}
   .fh input,.fh select{width:100%}.fh button{cursor:pointer}.fh button:focus-visible,.fh select:focus-visible,.fh input:focus-visible{outline:3px solid #4389ef;outline-offset:2px}
   .fh .fh-acciones{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px}
-  .fh .fh-horas{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:9px 0}
+  .fh .fh-horas{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:4px;margin:9px 0}
+  .fh [hidden]{display:none!important}.fh .fh-filtros.fh-externa{grid-template-columns:1fr}
+  .fh .fh-consulta{color:var(--sec);font-size:12px}
   .fh .fh-horas button{font-size:12px;font-variant-numeric:tabular-nums;padding:6px 1px}.fh .fh-horas button[aria-pressed=true]{color:#fff;background:var(--azul);border-color:var(--azul)}
   .fh .fh-total{font-size:23px;font-weight:750;margin:4px 0}.fh .fh-metas{color:var(--sec)}
   .fh table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
@@ -270,32 +280,46 @@
   .fh .fh-barras{display:flex;align-items:end;gap:3px;height:61px;border-bottom:1px solid var(--borde);margin:12px 0 4px}
   .fh .fh-barras i{flex:1;background:var(--azul);min-width:0;border-radius:3px 3px 0 0}
   .fh .fh-eje{display:flex;justify-content:space-between;font-size:10px;color:var(--sec)}
-  @media(max-width:410px){.fh .fh-horas{grid-template-columns:repeat(6,minmax(0,1fr))}.fh .fh-filtros{grid-template-columns:1fr}}
+  @media(max-width:410px){.fh .fh-horas{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}.fh .fh-filtros{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
   <div class="cab"><span id="fecha">Facturación de hoy</span>
     <span class="estado"><span class="punto" id="punto"></span><span id="estado">cargando…</span></span></div>
-  <!-- Pestañas: «Hoy» es la vista de siempre; las demás las dibuja historico.js -->
+  <div class="cab" id="cabDia" hidden><span id="diaTitulo"></span></div>
   <nav class="pestanas" id="pestanas" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-tab="hoy" class="activa" aria-selected="true">Hoy</button><button type="button" role="tab" data-tab="horas" aria-selected="false">Por hora</button><button type="button" role="tab" data-tab="historico" aria-selected="false">Histórico</button><button type="button" role="tab" data-tab="sucursales" aria-selected="false">Sucursales</button><button type="button" role="tab" data-tab="pronostico" aria-selected="false">Pronóstico</button></nav>
+  <section id="diaControles" aria-label="Consulta diaria de ventas" hidden>
+    <div class="dia-fecha">
+      <button type="button" id="diaAnterior" aria-label="Ir al día anterior" title="Día anterior">←</button>
+      <label for="diaFecha">Fecha</label><input type="date" id="diaFecha" required>
+      <button type="button" id="diaSiguiente" aria-label="Ir al día siguiente" title="Día siguiente">→</button>
+      <button type="button" id="diaActual">Volver a hoy</button>
+    </div>
+    <div class="dia-modos" role="group" aria-label="Detalle de la fecha">
+      <button type="button" id="diaResumen" aria-pressed="true">Resumen</button>
+      <button type="button" id="diaHoras" aria-pressed="false">Por hora</button>
+    </div>
+  </section>
   <div class="aviso" id="aviso"></div>
+  <div id="diaCierre" aria-live="polite" hidden></div>
   <div id="contenido"></div>
   <div id="vistaHist" hidden></div>
   <section class="fh" id="fhPanel" hidden><h2>Ventas por hora</h2>
     <div class="fh-filtros"><label>Sucursal<select id="fhSucursal"><option value="">Todas las sucursales</option></select></label>
     <label>Fecha de venta<input type="date" id="fhFecha"></label></div>
     <div class="fh-acciones"><button type="button" id="fhHoy">Hoy</button><button type="button" id="fhAnterior">Día anterior</button><button type="button" id="fhSiguiente">Día siguiente</button><button type="button" id="fhActualizar">Actualizar</button></div>
-    <p>Ventas propias en USD. Plade entrega el importe horario sin separar las ventas al menor y al mayor.</p>
+    <p>Ventas netas propias en USD. Plade agrupa las ventas al menor y al mayor en un solo importe por hora.</p>
     <div class="fh-acciones"><b>Horas incluidas</b><button type="button" id="fhTodas">Todas</button><button type="button" id="fhNinguna">Ninguna</button></div>
     <div class="fh-horas" id="fhHoras" role="group" aria-label="Horas de Venezuela"></div>
     <p id="fhEstado" role="status"></p>
+    <p id="fhConsulta" class="fh-consulta" hidden></p>
     <div id="fhResultados" hidden><div class="fh-total" id="fhVenta"></div><p class="fh-metas" id="fhMetrica"></p>
       <div class="fh-barras" id="fhBarras" aria-hidden="true"></div><div class="fh-eje" aria-hidden="true"><span>00:00</span><span>12:00</span><span>23:00</span></div>
-      <table><thead><tr><th>Hora</th><th>Ventas (USD)</th><th>Tickets</th><th>Unidades</th></tr></thead><tbody id="fhDetalle"></tbody></table>
+      <table><thead><tr><th scope="col">Intervalo de venta (Venezuela)</th><th scope="col">Ventas (USD)</th><th scope="col">Tickets</th><th scope="col">Unidades</th></tr></thead><tbody id="fhDetalle"></tbody></table>
     </div>
   </section>
-  <div class="pie">Datos de Plade en tiempo real</div>
+  <div class="pie">Fuente: Plade · Hora de Venezuela</div>
 </main>
 
 <script>
@@ -307,12 +331,25 @@ var facturacionHoraria = (function () {
   const money = new Intl.NumberFormat('es-VE', {minimumFractionDigits:2, maximumFractionDigits:2});
   const count = new Intl.NumberFormat('es-VE');
   let seq = 0, ready = false, active = false, pending = false, response = null, followToday = true;
-  function today() {
-    const pieces = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Caracas',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const zona = 'America/Caracas';
+  const reloj = new Intl.DateTimeFormat('es-VE', {timeZone:zona,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const fechaLocal = new Intl.DateTimeFormat('en-CA', {timeZone:zona,year:'numeric',month:'2-digit',day:'2-digit'});
+  function today(instant = new Date()) {
+    const pieces = fechaLocal.formatToParts(instant);
     return ['year','month','day'].map(k => pieces.find(p => p.type===k).value).join('-');
   }
   function valid(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s && s<=today(); }
   function hh(h) {return String(h).padStart(2,'0')+':00';}
+  function intervalo(desde,hasta=desde) {return hh(desde)+'–'+String(hasta).padStart(2,'0')+':59';}
+  function intervalosElegidos(horas) {
+    const rangos=[];
+    for(let i=0;i<horas.length;i++){
+      const desde=horas[i];
+      while(i+1<horas.length && horas[i+1]===horas[i]+1)i++;
+      rangos.push(intervalo(desde,horas[i]));
+    }
+    return rangos.join(', ');
+  }
   function completeSum(rows,key) {
     return rows.length && rows.every(r => Number.isFinite(r[key])) ? rows.reduce((sum,r)=>sum+r[key],0) : null;
   }
@@ -320,25 +357,38 @@ var facturacionHoraria = (function () {
   function draw(){
     const data=response;
     el('fhResultados').hidden=!data;
+    el('fhConsulta').hidden=true;
     for(const b of el('fhHoras').children)b.setAttribute('aria-pressed',String(selected.has(Number(b.dataset.h))));
     if(!data)return;
     const map=new Map(data.horas.map(r=>[r.hora,r]));
     const list=[...selected].sort((a,b)=>a-b);
     const rows=list.map(h=>map.get(h)).filter(Boolean);
+    const consulta=typeof data.consultadoEn==='string'?new Date(data.consultadoEn):null;
+    const fechada=consulta && Number.isFinite(consulta.getTime());
+    const referencia=fechada?consulta:new Date();
+    const abierta=data.fecha===today(referencia)?Number(reloj.formatToParts(referencia).find(p=>p.type==='hour').value):-1;
+    if(fechada){
+      const fechaConsulta=new Intl.DateTimeFormat('es-VE',{timeZone:zona,day:'2-digit',month:'2-digit',year:'numeric'}).format(consulta);
+      el('fhConsulta').textContent='Plade consultado el '+fechaConsulta+' a las '+reloj.format(consulta)+' (hora de Venezuela).';
+      el('fhConsulta').hidden=false;
+    }
     const net=completeSum(rows,'ventas');
     el('fhVenta').textContent=net===null?'—':'$'+fmt(net,money);
     el('fhMetrica').textContent=fmt(completeSum(rows,'transacciones'),count)+' tickets · '+fmt(completeSum(rows,'unidades'),count)+' unidades';
     const state = !list.length?'Elige una o más horas.':!map.size?'Sin registros horarios disponibles para esta fecha y sucursal.':rows.length+' de '+list.length+' horas seleccionadas con registros.';
-    el('fhEstado').textContent=state;
+    el('fhEstado').textContent=list.length?intervalosElegidos(list)+' (hora de Venezuela). '+state:state;
     const chart=el('fhBarras'),body=el('fhDetalle');
     chart.replaceChildren();body.replaceChildren();
     const max=Math.max(1,...rows.map(r=>Math.abs(r.ventas||0)));
     for(let h=0;h<24;h++){
       const row=map.get(h),val=row?row.ventas:null,bar=document.createElement('i');
+      const etiqueta=intervalo(h);
+      bar.title=etiqueta+' · '+(Number.isFinite(val)?'$'+fmt(val,money):'Sin registro');
       bar.style.height=selected.has(h)&&Number.isFinite(val)?Math.max(1,Math.abs(val)/max*60)+'px':'0px';chart.appendChild(bar);
       if(!selected.has(h))continue;
       const tr=document.createElement('tr');
-      for(const value of [hh(h),fmt(val,money),fmt(row?row.transacciones:null,count),fmt(row?row.unidades:null,count)]){
+      const tramo=h===abierta && row?etiqueta+' · parcial':etiqueta;
+      for(const value of [tramo,fmt(val,money),fmt(row?row.transacciones:null,count),fmt(row?row.unidades:null,count)]){
         const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
       }
       body.appendChild(tr);
@@ -385,10 +435,18 @@ var facturacionHoraria = (function () {
     const first=!ready;ready=true;
     if(active && (first||changed||(!pending && followToday)))load();
   }
-  function show(on){
+  function show(on,fecha){
+    const externa=on && typeof fecha==='string';
+    const cambiaFecha=externa && fecha!==date.value;
+    date.closest('label').hidden=externa;
+    date.closest('.fh-filtros').classList.toggle('fh-externa',externa);
+    for(const id of ['fhHoy','fhAnterior','fhSiguiente'])el(id).hidden=externa;
+    if(externa){date.value=fecha;followToday=fecha===today();}
+    const abrir=on && (!active || cambiaFecha);
     active=on;
     if(panel.tagName!=='DETAILS')panel.hidden=!on;
-    if(on)load();else{seq++;pending=false;response=null;draw();}
+    if(abrir)load();
+    if(!on){seq++;pending=false;response=null;draw();}
   }
   function changeDay(offset){
     const ref=valid(date.value)?date.value:today(),d=new Date(ref+'T12:00:00Z');
@@ -398,7 +456,7 @@ var facturacionHoraria = (function () {
   el('fhAnterior').onclick=()=>changeDay(-1);el('fhSiguiente').onclick=()=>changeDay(1);
   el('fhHoy').onclick=()=>{followToday=true;load();};
   el('fhActualizar').onclick=load;date.onchange=()=>{followToday=false;load();};branch.onchange=load;
-  for(let h=0;h<24;h++){const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=hh(h);
+  for(let h=0;h<24;h++){const b=document.createElement('button');b.type='button';b.dataset.h=h;b.textContent=intervalo(h);
     b.onclick=()=>{if(selected.has(h))selected.delete(h);else selected.add(h);draw();};el('fhHoras').appendChild(b);}
   el('fhTodas').onclick=()=>{for(let h=0;h<24;h++)selected.add(h);draw();};
   el('fhNinguna').onclick=()=>{selected.clear();draw();};
@@ -1895,7 +1953,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   var PESTANAS = ['hoy', 'horas', 'historico', 'sucursales', 'pronostico'];
 
   var S = {
-    tab: 'hoy', periodo: '90', iva: true,
+    tab: 'hoy', periodo: '90', iva: true, fechaElegida: null, detalleDia: 'resumen',
     datos: null, prep: null, cache: {}, cargando: false, error: null, cargadoEn: 0, cargadoPara: null, intentoEn: 0, timer: null,
     hoy: null, charts: [], orden: { col: 'venta', dir: -1 }, sucSel: null, ultimoCalculoMs: 0
   };
@@ -2143,6 +2201,70 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
 
   /* ============================== pestañas ============================== */
 
+  var formatoDiaCaracas = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  function hoyCaracas() { return formatoDiaCaracas.format(new Date()); }
+  function diaElemento(id) { return document.getElementById(id); }
+  function elegirDia(fecha) {
+    var max = hoyCaracas();
+    var valido = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && Number.isFinite(Date.parse(fecha)) &&
+                 new Date(fecha + 'T00:00:00Z').toISOString().slice(0, 10) === fecha && fecha <= max;
+    if (valido) S.fechaElegida = fecha === max ? null : fecha;
+    mostrarDia();
+  }
+  function dibujarCierre() {
+    var destino = diaElemento('diaCierre'), fecha = S.fechaElegida;
+    if (destino.hidden || !fecha) return;
+    var datos = S.datos, campos = datos && datos.campos || ['fecha','venta','ventaSinIva','tk','un','convVenta','convTk','convUn','sucursales'];
+    var fila = datos && (datos.dias || []).find(function (r) { return r[campos.indexOf('fecha')] === fecha; });
+    if (!fila) {
+      var texto = S.error ? 'No se pudo consultar el cierre. ' + esc(S.error) :
+        !datos ? 'Consultando el cierre de Plade…' : 'Sin registros cargados para esta fecha.';
+      destino.innerHTML = '<div class="hestado">' + texto +
+        (datos || S.error ? ' <button type="button" id="diaReintentar">Actualizar</button>' : '') + '</div>';
+      return;
+    }
+    function valor(campo) { return fila[campos.indexOf(campo)]; }
+    function importe(x) { return esNum(x) ? usd(x, true) : '—'; }
+    function cantidad(x) { return esNum(x) ? num(x) : '—'; }
+    var sucursales = Array.isArray(valor('sucursales')) ? valor('sucursales') : [];
+    var total = '<div class="hero"><div class="et">Venta del día · con IVA</div><div class="total">' +
+      importe(valor('venta')) + '</div><div class="det">' + cantidad(valor('tk')) + ' tickets · ' +
+      cantidad(valor('un')) + ' unidades · sin IVA ' + importe(valor('ventaSinIva')) + '</div></div>';
+    var filas = sucursales.map(function (s) {
+      var nombre = (datos.sucursales || {})[s[0]] || 'Sucursal ' + s[0];
+      return '<div class="fila"><div class="a"><span class="nom">' + esc(nombre) +
+        '</span><span class="ven">' + importe(s[1]) + '</span></div><div class="b">' +
+        cantidad(s[2]) + ' tickets · ' + cantidad(s[3]) + ' unidades</div></div>';
+    }).join('');
+    destino.innerHTML = total + (filas ? '<div class="tarjeta"><div class="titulo">Ventas por sucursal</div>' + filas + '</div>' : '');
+  }
+  function mostrarDia() {
+    var max = hoyCaracas(), fecha = S.fechaElegida || max, horas = S.detalleDia === 'horas';
+    var vivo = !S.fechaElegida && !horas;
+    var calendario = diaElemento('diaFecha');
+    calendario.max = max;
+    calendario.value = fecha;
+    diaElemento('diaSiguiente').disabled = fecha === max;
+    diaElemento('diaActual').disabled = fecha === max;
+    diaElemento('diaResumen').setAttribute('aria-pressed', String(!horas));
+    diaElemento('diaHoras').setAttribute('aria-pressed', String(horas));
+    diaElemento('fecha').parentElement.hidden = !vivo;
+    diaElemento('cabDia').hidden = vivo;
+    diaElemento('diaTitulo').textContent = 'Facturación · ' + fechaLarga(fecha);
+    diaElemento('aviso').hidden = !vivo;
+    var datosVigentes = !S.hoy || S.hoy.hoy === max;
+    diaElemento('contenido').style.display = vivo && datosVigentes ? '' : 'none';
+    diaElemento('diaCierre').hidden = vivo ? datosVigentes : horas;
+    facturacionHoraria.mostrar(horas, fecha);
+    if (!horas && S.fechaElegida) {
+      if ((!S.datos || Date.now() - S.cargadoEn > UNA_HORA) && !S.cargando) pedirHistorico();
+      dibujarCierre();
+    } else if (vivo && !datosVigentes) {
+      diaElemento('diaCierre').textContent = 'Esperando los datos de hoy de Plade.';
+    }
+  }
   function iniciar() {
     var barra = document.getElementById('pestanas');
     if (!barra) return;
@@ -2152,6 +2274,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       window.pintar = function (d) { S.hoy = d; var r = pintarOriginal.apply(this, arguments); alActualizarHoy(); return r; };
     }
     if (window.DATOS_PRUEBA) S.hoy = window.DATOS_PRUEBA;
+    diaElemento('diaFecha').onchange = function () { elegirDia(this.value); };
+    diaElemento('diaAnterior').onclick = function () { elegirDia(Est.sumarDias(S.fechaElegida || hoyCaracas(), -1)); };
+    diaElemento('diaSiguiente').onclick = function () { elegirDia(Est.sumarDias(S.fechaElegida || hoyCaracas(), 1)); };
+    diaElemento('diaActual').onclick = function () { elegirDia(hoyCaracas()); };
+    diaElemento('diaResumen').onclick = function () { S.detalleDia = 'resumen'; mostrarDia(); };
+    diaElemento('diaHoras').onclick = function () { S.detalleDia = 'horas'; mostrarDia(); };
+    diaElemento('diaCierre').onclick = function (e) { if (e.target.id === 'diaReintentar') pedirHistorico(); };
     barra.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-tab]');
       if (b) mostrar(b.getAttribute('data-tab'));
@@ -2168,11 +2297,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     vista.addEventListener('click', alTocar);
     vista.addEventListener('change', alCambiar);
     document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && S.tab === 'hoy' && diaElemento('diaFecha').max !== hoyCaracas()) mostrarDia();
       if (!document.hidden && S.tab !== 'hoy' && S.tab !== 'horas' && S.cargadoEn && Date.now() - S.cargadoEn > UNA_HORA) pedirHistorico();
     });
   }
 
   function alActualizarHoy() {
+    if (S.tab === 'hoy') {
+      var max = hoyCaracas();
+      if (diaElemento('diaFecha').max !== max || (!S.fechaElegida && S.detalleDia === 'resumen')) mostrarDia();
+    }
     // Corre con cada recarga del modo json (cada minuto).
     // 1) Con la página abierta en una pestaña del histórico, se refresca si pasó más de 1 hora o cambió el día.
     //    Si un intento falla, se espera al menos 5 minutos antes del siguiente.
@@ -2202,9 +2336,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     }
     var vista = document.getElementById('vistaHist'), cont = document.getElementById('contenido');
     destruirGraficas();
+    diaElemento('diaControles').hidden = t !== 'hoy';
+    if (t === 'hoy') { vista.hidden = true; vista.innerHTML = ''; mostrarDia(); return; }
+    diaElemento('fecha').parentElement.hidden = false;
+    diaElemento('cabDia').hidden = true;
+    diaElemento('diaCierre').hidden = true;
+    diaElemento('aviso').hidden = false;
     facturacionHoraria.mostrar(t==='horas');
     if(t==='horas'){vista.hidden=true;vista.innerHTML='';cont.style.display='none';return;}
-    if (t === 'hoy') { vista.hidden = true; vista.innerHTML = ''; cont.style.display = ''; return; }
     cont.style.display = 'none';
     vista.hidden = false;
     if ((!S.datos && !S.cargando) || (S.cargadoEn && Date.now() - S.cargadoEn > UNA_HORA && !S.cargando)) pedirHistorico();
@@ -2219,7 +2358,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
 
   /* Dibuja la pestaña visible con el estado actual (carga, avance, error o datos). */
   function dibujar(silencioso) {
-    if (S.tab === 'hoy' || S.tab === 'horas') return;
+    if (S.tab === 'hoy') { dibujarCierre(); return; }
+    if (S.tab === 'horas') return;
     var vista = document.getElementById('vistaHist');
     if (!S.prep) {
       destruirGraficas();
