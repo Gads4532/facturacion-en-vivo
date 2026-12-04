@@ -209,6 +209,11 @@
   .htab td.spark { padding-top:4px; padding-bottom:4px; }
 
   /* Reparto convenio / farmacia */
+  .hconvctl { display:flex; flex-wrap:wrap; align-items:end; gap:7px; margin:12px 0; }
+  .hconvctl label { display:grid; gap:3px; color:var(--sec); font-size:12px; }
+  .hconvctl input, .hconvctl select, .hconvctl button { border:1px solid #C6CCDC; border-radius:8px; padding:6px 8px; min-height:36px; font:inherit; font-size:13px; color:var(--tinta); background:white; }
+  .hconvctl button { cursor:pointer; }
+  .hconvctl button:disabled { opacity:.4; cursor:default; }
   .hrep { margin-top:12px; padding:12px; border-radius:14px; background:#F7F8FB; }
   .hrep .t { font-size:12px; color:var(--sec); }
   .hrep .l { display:flex; justify-content:space-between; gap:10px; margin-top:6px; font-size:13px; }
@@ -1950,10 +1955,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   var DSEM_C = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   var ORDEN_SEM = [1, 2, 3, 4, 5, 6, 0];
   var PERIODOS = [['30', '30 días'], ['90', '90 días'], ['365', '12 meses'], ['todo', 'Todo']];
+  var PERIODOS_CONVENIO = { dia:'Día', semana:'Semana', mes:'Mes', trimestre:'Trimestre', anio:'Año', todo:'Todo el histórico', rango:'Rango personalizado' };
   var PESTANAS = ['hoy', 'horas', 'historico', 'sucursales', 'pronostico'];
 
   var S = {
     tab: 'hoy', periodo: '90', iva: true, fechaElegida: null, detalleDia: 'resumen',
+    convenioPeriodo: 'dia', convenioFecha: null, convenioDesde: null, convenioHasta: null, convenioHoyVisto: null,
     datos: null, prep: null, cache: {}, cargando: false, error: null, cargadoEn: 0, cargadoPara: null, intentoEn: 0, timer: null,
     hoy: null, charts: [], orden: { col: 'venta', dir: -1 }, sucSel: null, ultimoCalculoMs: 0
   };
@@ -2316,12 +2323,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       if (Date.now() - S.cargadoEn > UNA_HORA || cambioDia) { pedirHistorico(); return; }
     }
     // 2) Solo se redibuja lo que usa el dato de hoy y ya está pintado (sin recalcular todo cada minuto).
-    if (!S.prep || !window.Chart) return;
-    if (S.tab === 'pronostico') dibujar(true);
+    if (S.tab === 'pronostico' && S.prep && window.Chart) dibujar(true);
     else if (S.tab === 'historico') {
-      var vista = document.getElementById('vistaHist'), viejo = vista && vista.querySelector('.hrep'), nuevo = repartoHoy();
-      if (viejo && nuevo) viejo.outerHTML = nuevo;
-      else if (viejo || nuevo) dibujar(true);
+      var hoy = hoyCaracas(), cambio = S.convenioHoyVisto !== hoy;
+      if (!diaElemento('hConvenio')) dibujar(true);
+      else if (cambio || rangoConvenio(hoy).hasta === hoy) actualizarConvenio(!cambio);
     }
   }
 
@@ -2375,6 +2381,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       } else {
         vista.innerHTML = '<div class="hestado"><span class="hgiro"></span>Cargando el histórico de Plade…</div>';
       }
+      if (S.tab === 'historico') {
+        var graficasConvenio = [];
+        vista.insertAdjacentHTML('beforeend', seccionConvenio(graficasConvenio));
+        montarGraficas(graficasConvenio);
+      }
       return;
     }
     if (!window.Chart) {
@@ -2395,15 +2406,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     else if (S.tab === 'sucursales') html = vistaSucursales(graficas);
     else html = vistaPronostico(graficas);
     vista.innerHTML = avance() + html;
+    montarGraficas(graficas);
+    if (S.tab === 'historico') { var cal = vista.querySelector('.hcal'); if (cal) cal.scrollLeft = cal.scrollWidth; }
+    S.ultimoCalculoMs = performance.now() - t0;
+    vista.setAttribute('data-ms', S.ultimoCalculoMs.toFixed(1));
+    if (silencioso) window.scrollTo(0, y);
+  }
+
+  function montarGraficas(graficas) {
     graficas.forEach(function (g) {
       var cv = document.getElementById(g.id);
       (g.cfg.data.datasets || []).forEach(function (d) { if (d.backgroundColor === undefined && typeof d.borderColor === 'string') d.backgroundColor = d.borderColor; });
       if (cv) S.charts.push(new Chart(cv, g.cfg));
     });
-    if (S.tab === 'historico') { var cal = vista.querySelector('.hcal'); if (cal) cal.scrollLeft = cal.scrollWidth; }
-    S.ultimoCalculoMs = performance.now() - t0;
-    vista.setAttribute('data-ms', S.ultimoCalculoMs.toFixed(1));
-    if (silencioso) window.scrollTo(0, y);
   }
 
   function avance() {
@@ -2426,7 +2441,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       else if (acc === 'reintentar-graficas') dibujar();
       else if (acc === 'periodo') { S.periodo = el.getAttribute('data-v'); guardarPref(); dibujar(true); }
       else if (acc === 'iva') { S.iva = el.getAttribute('data-v') === '1'; guardarPref(); dibujar(true); }
-      else if (acc === 'ordenar') {
+      else if (acc === 'convenio-hoy' || acc === 'convenio-anterior' || acc === 'convenio-siguiente') {
+        var hoy = hoyCaracas(), rango = rangoConvenio(hoy);
+        if (acc === 'convenio-hoy') { S.convenioPeriodo = 'dia'; S.convenioFecha = null; }
+        else {
+          var fecha = acc === 'convenio-anterior' ? Est.sumarDias(rango.inicioNatural, -1) : Est.sumarDias(rango.finNatural, 1);
+          S.convenioFecha = fecha === hoy ? null : fecha;
+        }
+        actualizarConvenio(false, el.id);
+      } else if (acc === 'ordenar') {
         var col = el.getAttribute('data-col');
         S.orden = S.orden.col === col ? { col: col, dir: -S.orden.dir } : { col: col, dir: col === 'nombre' ? 1 : -1 };
         dibujar(true);
@@ -2446,6 +2469,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   }
   function alCambiar(e) {
     if (e.target.id === 'hselSuc') { S.sucSel = e.target.value; dibujar(true); }
+    if (!e.target.closest('#hConvenio')) return;
+    var id = e.target.id, valor = e.target.value, hoy = hoyCaracas();
+    if (id === 'hConvenioPeriodo' && Object.prototype.hasOwnProperty.call(PERIODOS_CONVENIO, valor)) {
+      var actual = rangoConvenio(hoy);
+      if (valor === 'rango' && !S.convenioDesde) { S.convenioDesde = actual.desde; S.convenioHasta = actual.hasta; }
+      S.convenioPeriodo = valor;
+    } else if (valor >= HIST_DESDE && valor <= hoy && /^\d{4}-\d{2}-\d{2}$/.test(valor) && e.target.validity.valid) {
+      if (id === 'hConvenioFecha') S.convenioFecha = valor === hoy ? null : valor;
+      else if (id === 'hConvenioDesde') S.convenioDesde = valor;
+      else if (id === 'hConvenioHasta') S.convenioHasta = valor;
+    } else return;
+    actualizarConvenio(false, id);
   }
   function guardarPref() {
     try { localStorage.setItem('fact.periodo', S.periodo); localStorage.setItem('fact.iva', S.iva ? '1' : '0'); } catch (e) {}
@@ -2624,7 +2659,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       }));
 
     /* 3. Convenio y farmacia, por día */
-    h += seccionConvenio(G, w, act, ant);
+    h += seccionConvenio(G);
 
     /* 4. Venta por mes */
     h += seccionMeses(G, w);
@@ -2688,72 +2723,215 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     return h;
   }
 
-  /* Reparto convenio / farmacia de hoy hasta ahora (del modo json). Vacío si no hay dato. */
-  function repartoHoy() {
-    var hoy = S.hoy && S.hoy.convenio;
-    if (!hoy || !esNum(+hoy.venta) || !(S.hoy.venta > 0)) return '';
-    var tot = S.iva ? S.hoy.venta : (S.hoy.sinIva ? S.hoy.sinIva.venta : null);
-    var cvh = S.iva ? +hoy.venta : +hoy.ventaSinIva;
-    if (!esNum(tot) || !(tot > 0) || !esNum(cvh)) return '';
-    var fh = tot - cvh, pc = cvh / tot * 100, tkC = +hoy.tk || 0, tkF = Math.max(0, (S.hoy.tk || 0) - tkC);
-    function tks(n) { return num(n) + (n === 1 ? ' ticket' : ' tickets'); }
-    return '<div class="hrep"><div class="t">Hoy hasta ' + (S.hoy.hora ? 'las ' + esc(S.hoy.hora) : 'ahora') + ' (' + (S.iva ? 'con' : 'sin') + ' IVA)</div>' +
-      '<div class="hsplit"><i style="width:' + pc.toFixed(1) + '%;background:' + C.naranja + '"></i><i style="width:' + (100 - pc).toFixed(1) + '%;background:' + C.azul + '"></i></div>' +
-      '<div class="l"><span><i class="hpunto" style="background:' + C.naranja + '"></i>Convenio · ' + pct(pc) + '</span><b>' + usd(cvh) + '<span class="s">' + tks(tkC) + '</span></b></div>' +
-      '<div class="l"><span><i class="hpunto" style="background:' + C.azul + '"></i>Farmacia · ' + pct(100 - pc) + '</span><b>' + usd(fh) + '<span class="s">' + tks(tkF) + '</span></b></div></div>';
+  function periodoCalendario(modo, fecha) {
+    var desde = fecha, hasta = fecha;
+    if (modo === 'semana') {
+      desde = Est.sumarDias(fecha, -((Est.diaSemana(fecha) + 6) % 7));
+      hasta = Est.sumarDias(desde, 6);
+    } else if (modo === 'mes' || modo === 'trimestre' || modo === 'anio') {
+      var meses = modo === 'mes' ? 1 : modo === 'trimestre' ? 3 : 12;
+      var anio = +fecha.slice(0, 4), mes = Math.floor((+fecha.slice(5, 7) - 1) / meses) * meses;
+      desde = new Date(Date.UTC(anio, mes, 1)).toISOString().slice(0, 10);
+      hasta = new Date(Date.UTC(anio, mes + meses, 0)).toISOString().slice(0, 10);
+    }
+    return { desde: desde, hasta: hasta };
   }
 
-  function seccionConvenio(G, w, act, ant) {
-    var P = S.prep, cv = serie('conv'), fa = serie('farm'), i, h = repartoHoy();
-    var etq = etiquetasFechas(w.a, w.b), dc = [], df = [], dp = [], dp7 = [];
-    for (i = w.a; i <= w.b; i++) {
-      dc.push(cv[i]); df.push(fa[i]);
-      var t = (cv[i] || 0) + (fa[i] || 0);
-      dp.push(t > 0 ? cv[i] / t * 100 : null);
-      var sc = 0, st = 0;
-      for (var j = Math.max(0, i - 6); j <= i; j++) { sc += cv[j] || 0; st += (cv[j] || 0) + (fa[j] || 0); }
-      dp7.push(st > 0 && i - 6 >= 0 ? sc / st * 100 : null);
+  function rangoConvenio(hoy) {
+    var modo = S.convenioPeriodo, fecha = S.convenioFecha || hoy;
+    var r = periodoCalendario(modo, fecha);
+    if (modo === 'todo') { r.desde = S.prep ? S.prep.f0 : HIST_DESDE; r.hasta = hoy; }
+    if (modo === 'rango') { r.desde = S.convenioDesde || fecha; r.hasta = S.convenioHasta || fecha; }
+    return { inicioNatural: r.desde, finNatural: r.hasta,
+      desde: r.desde < HIST_DESDE ? HIST_DESDE : r.desde, hasta: r.hasta > hoy ? hoy : r.hasta };
+  }
+
+  function controlesConvenio(r, hoy) {
+    function calendario(id, titulo, valor, min, max) {
+      return '<label>' + titulo + '<input type="date" id="' + id + '" value="' + valor + '" min="' + min + '" max="' + max + '"></label>';
     }
-    var largo = w.b - w.a + 1;
-    h += lienzo(G, 230, {
-      type: 'bar',
-      data: { labels: etq, datasets: [
-        { label: 'Convenio', data: dc, backgroundColor: C.naranja, stack: 'v', barPercentage: largo > 120 ? 1 : 0.85, categoryPercentage: largo > 120 ? 1 : 0.9 },
-        { label: 'Farmacia', data: df, backgroundColor: alfa(C.azul, 0.85), stack: 'v', barPercentage: largo > 120 ? 1 : 0.85, categoryPercentage: largo > 120 ? 1 : 0.9 }
-      ] },
-      options: { interaction: { mode: 'index', intersect: false },
-        plugins: { legend: leyenda(), tooltip: { callbacks: {
-          title: function (it) { return fechaLarga(P.fechas[w.a + it[0].dataIndex]); },
-          label: tipUsd,
-          footer: function (it) { var j = it[0].dataIndex; return dp[j] !== null ? 'Convenio: ' + pct(dp[j]) + ' del día' : ''; } } } },
-        scales: { x: ejeX({ stacked: true }), y: ejeY(null, { stacked: true, beginAtZero: true }) } }
-    });
-    h += '<p class="hsub">Participación del convenio</p><p class="hexp">Qué parte de la venta de cada día fue por convenio; la línea oscura es el promedio de 7 días.</p>';
-    h += lienzo(G, 170, {
-      type: 'line',
-      data: { labels: etq, datasets: [
-        { label: 'Del día', data: dp, borderColor: alfa(C.naranja, 0.35), borderWidth: 1.5 },
-        { label: 'Promedio 7 días', data: dp7, borderColor: C.naranja }
-      ] },
-      options: { interaction: { mode: 'index', intersect: false },
-        plugins: { legend: leyenda(), tooltip: { callbacks: {
-          title: function (it) { return fechaLarga(P.fechas[w.a + it[0].dataIndex]); },
-          label: function (c) { return c.parsed.y === null ? null : ' ' + c.dataset.label + ': ' + pct(c.parsed.y); } } } },
-        scales: { x: ejeX(), y: ejeY(function (v) { return num(v) + ' %'; }, { beginAtZero: true }) } }
-    });
-    function fila(et, a, b, ta, tb, tipo, fmt) {
-      return '<tr><td>' + et + '</td><td>' + fmt(a.v) + (ant ? '<br><span class="chico ' + clsVar(a.v, a.o, tipo) + '">' + varCorta(a.v, a.o, tipo) + '</span>' : '') +
-        '</td><td>' + fmt(b.v) + (ant ? '<br><span class="chico ' + clsVar(b.v, b.o, tipo) + '">' + varCorta(b.v, b.o, tipo) + '</span>' : '') + '</td></tr>';
+    function boton(accion, texto, etiqueta, deshabilitado) {
+      return '<button type="button" id="h-' + accion + '" data-accion="' + accion + '" aria-label="' + etiqueta + '"' +
+        (deshabilitado ? ' disabled' : '') + '>' + texto + '</button>';
     }
-    var c0 = ant ? ant.conv : {}, f0 = ant ? ant.farm : {};
-    var tabla = '<div class="hscroll"><table class="htab"><thead><tr><th></th><th><i class="hpunto" style="background:' + C.naranja + '"></i>Convenio</th><th><i class="hpunto" style="background:' + C.azul + '"></i>Farmacia</th></tr></thead><tbody>' +
-      fila('Venta', { v: act.conv.venta, o: c0.venta }, { v: act.farm.venta, o: f0.venta }, 0, 0, 'usd', function (x) { return usd(x); }) +
-      fila('Tickets', { v: act.conv.tk, o: c0.tk }, { v: act.farm.tk, o: f0.tk }, 0, 0, 'ent', function (x) { return num(x); }) +
-      fila('Ticket promedio', { v: act.conv.ticket, o: c0.ticket }, { v: act.farm.ticket, o: f0.ticket }, 0, 0, 'usd2', function (x) { return esNum(x) ? usd(x, true) : '—'; }) +
-      fila('Participación', { v: act.conv.part, o: c0.part }, { v: act.farm.part, o: f0.part }, 0, 0, 'pp', function (x) { return esNum(x) ? pct(x) : '—'; }) +
-      '</tbody></table></div>';
-    h += '<p class="hsub">En el período</p>' + tabla;
-    return tarjeta('Convenio y farmacia, por día', 'Venta diaria separada en convenio (naranja) y venta propia de la farmacia (azul)' + (ant ? '; debajo de cada cifra, su variación frente al período anterior.' : '.'), h);
+    var modo = S.convenioPeriodo, fecha = S.convenioFecha || hoy;
+    var h = '<div class="hconvctl"><label>Período<select id="hConvenioPeriodo">';
+    Object.keys(PERIODOS_CONVENIO).forEach(function (k) {
+      h += '<option value="' + k + '"' + (k === modo ? ' selected' : '') + '>' + PERIODOS_CONVENIO[k] + '</option>';
+    });
+    h += '</select></label>';
+    if (modo === 'rango') {
+      h += calendario('hConvenioDesde', 'Desde', r.desde, HIST_DESDE, r.hasta) +
+           calendario('hConvenioHasta', 'Hasta', r.hasta, r.desde, hoy);
+    } else if (modo !== 'todo') {
+      h += calendario('hConvenioFecha', modo === 'dia' ? 'Fecha' : 'Fecha del período', fecha, HIST_DESDE, hoy) +
+        boton('convenio-anterior', '←', 'Período anterior', r.desde <= HIST_DESDE) +
+        boton('convenio-siguiente', '→', 'Período siguiente', r.hasta >= hoy);
+    }
+    return h + boton('convenio-hoy', 'Hoy', 'Ver el día de hoy', modo === 'dia' && fecha === hoy) + '</div>';
+  }
+
+  // El histórico trae el reparto bruto. Para el reparto neto se aplica la proporción real de cada día.
+  function lectorConvenio(hoy) {
+    if (!S.cache.convenioCierres) {
+      var d = S.datos || {}, campos = d.campos || ['fecha','venta','ventaSinIva','tk','un','convVenta','convTk'];
+      var filas = Object.create(null), ix = {};
+      campos.forEach(function (c, i) { ix[c] = i; });
+      (d.dias || []).forEach(function (fila) { filas[fila[ix.fecha]] = fila; });
+      S.cache.convenioCierres = { filas: filas, ix: ix };
+    }
+    var cierres = S.cache.convenioCierres, ix = cierres.ix;
+    return function (fecha) {
+      var total, conv, tk, ctk;
+      if (fecha === hoy) {
+        var vivo = S.hoy;
+        if (!vivo || vivo.hoy !== hoy || !vivo.convenio) return null;
+        total = S.iva ? vivo.venta : vivo.sinIva && vivo.sinIva.venta;
+        conv = S.iva ? vivo.convenio.venta : vivo.convenio.ventaSinIva;
+        tk = vivo.tk; ctk = vivo.convenio.tk;
+      } else {
+        var fila = cierres.filas[fecha];
+        if (!fila) return null;
+        var bruto = fila[ix.venta];
+        total = S.iva ? bruto : fila[ix.ventaSinIva];
+        conv = fila[ix.convVenta]; tk = fila[ix.tk]; ctk = fila[ix.convTk];
+        if (!S.iva && esNum(conv)) {
+          if (esNum(bruto) && bruto !== 0 && esNum(total)) conv *= total / bruto;
+          else if (!(bruto === 0 && total === 0 && conv === 0)) conv = null;
+        }
+      }
+      if (!esNum(total) || !esNum(conv)) return null;
+      return { total: total, conv: conv, tk: tk, ctk: ctk };
+    };
+  }
+
+  function sumarConvenio(desde, hasta, leer) {
+    var total = 0, conv = 0, tk = 0, ctk = 0, conTickets = true, cargados = 0;
+    for (var f = desde; f <= hasta; f = Est.sumarDias(f, 1)) {
+      var d = leer(f);
+      if (!d) continue;
+      cargados++; total += d.total; conv += d.conv;
+      if (esNum(d.tk) && esNum(d.ctk)) { tk += d.tk; ctk += d.ctk; }
+      else conTickets = false;
+    }
+    var farm = total - conv, ftk = tk - ctk;
+    return { desde: desde, hasta: hasta, dias: Est.difDias(desde, hasta) + 1, cargados: cargados,
+      conv: { venta: conv, tk: conTickets ? ctk : null, ticket: conTickets && ctk ? conv / ctk : null, part: total > 0 ? 100 * conv / total : null },
+      farm: { venta: farm, tk: conTickets ? ftk : null, ticket: conTickets && ftk ? farm / ftk : null, part: total > 0 ? 100 * farm / total : null } };
+  }
+
+  function fechasConvenio(desde, hasta) {
+    return desde === hasta ? fechaDMA(desde) : fechaDMA(desde) + ' al ' + fechaDMA(hasta);
+  }
+
+  function resultadoConvenio(G, r, hoy) {
+    var leer = lectorConvenio(hoy), act = sumarConvenio(r.desde, r.hasta, leer);
+    var incluyeHoy = r.hasta === hoy, vivo = incluyeHoy && leer(hoy);
+    var titulo = fechasConvenio(r.desde, r.hasta) + ' · ' + (S.iva ? 'con IVA' : 'sin IVA');
+    if (!act.cargados) return '<div class="hrep"><div class="t">' + titulo + '</div><p>Sin registros cargados para ' +
+      (act.dias === 1 ? 'esta fecha' : 'este período') + '.</p></div>';
+    var h = '<div class="hrep"><div class="t">' + titulo;
+    if (vivo) h += ' · Hoy hasta ' + (S.hoy.hora ? esc(S.hoy.hora) : 'el último corte') + ' (hora de Venezuela)';
+    if (act.cargados < act.dias) h += ' · Total parcial: ' + act.cargados + ' de ' + act.dias + ' días con registros';
+    h += '</div>';
+    if (esNum(act.conv.part) && act.conv.part >= 0 && act.conv.part <= 100) {
+      h += '<div class="hsplit"><i style="width:' + act.conv.part.toFixed(2) + '%;background:' + C.naranja +
+        '"></i><i style="flex:1;background:' + C.azul + '"></i></div>';
+    }
+    function reparto(et, dato, color) {
+      return '<div class="l"><span><i class="hpunto" style="background:' + color + '"></i>' + et +
+        (esNum(dato.part) ? ' · ' + pct(dato.part) : '') + '</span><b>' + usd(dato.venta, true) +
+        '<span class="s">' + (esNum(dato.tk) ? num(dato.tk) + (dato.tk === 1 ? ' ticket' : ' tickets') : 'Tickets sin dato') + '</span></b></div>';
+    }
+    h += reparto('Convenio', act.conv, C.naranja) + reparto('Farmacia', act.farm, C.azul) + '</div>';
+    if (!S.iva && r.desde < hoy) h += '<p class="hnota">El reparto histórico sin IVA se estima con la proporción de venta neta de cada día.</p>';
+    var ant = null;
+    if (!incluyeHoy && act.cargados === act.dias && S.convenioPeriodo !== 'todo') {
+      var prev = periodoCalendario(S.convenioPeriodo, Est.sumarDias(r.desde, -1));
+      if (S.convenioPeriodo === 'rango') prev.desde = Est.sumarDias(r.desde, -act.dias);
+      if (prev.desde >= HIST_DESDE && r.desde === r.inicioNatural) {
+        var anterior = sumarConvenio(prev.desde, prev.hasta, leer);
+        if (anterior.cargados === anterior.dias) ant = anterior;
+      }
+    }
+
+    if (G && act.dias > 1) {
+      var grupo = act.dias <= 45 ? 'dia' : act.dias <= 185 ? 'semana' : 'mes';
+      var bloques = [], etq = [], dc = [], df = [], dp = [], mm = [];
+      for (var f = r.desde; f <= r.hasta;) {
+        var fin = periodoCalendario(grupo, f).hasta;
+        if (fin > r.hasta) fin = r.hasta;
+        var b = sumarConvenio(f, fin, leer);
+        bloques.push(b); etq.push(grupo === 'mes' ? mesCorto(f.slice(0, 7)) : fechaDM(f));
+        dc.push(b.cargados ? b.conv.venta : null); df.push(b.cargados ? b.farm.venta : null);
+        dp.push(b.cargados ? b.conv.part : null);
+        if (grupo === 'dia') {
+          var siete = sumarConvenio(Est.sumarDias(f, -6), f, leer);
+          mm.push(siete.cargados === 7 ? siete.conv.part : null);
+        }
+        f = Est.sumarDias(fin, 1);
+      }
+      function etiqueta(it) {
+        var b = bloques[it[0].dataIndex];
+        return fechasConvenio(b.desde, b.hasta) + (b.cargados < b.dias ? ' · parcial (' + b.cargados + '/' + b.dias + ' días)' :
+          vivo && b.hasta === hoy ? ' · hoy parcial' : '');
+      }
+      var unidad = {dia:'día', semana:'semana', mes:'mes'}[grupo];
+      h += '<p class="hsub">Venta por ' + unidad + '</p>' + lienzo(G, 225, {
+        type: 'bar', data: { labels: etq, datasets: [
+          { label: 'Convenio', data: dc, backgroundColor: C.naranja, stack: 'v' },
+          { label: 'Farmacia', data: df, backgroundColor: alfa(C.azul, 0.85), stack: 'v' }
+        ] }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: leyenda(), tooltip: { callbacks: {
+          title: etiqueta, label: function (c) { return ' ' + c.dataset.label + ': ' + usd(c.parsed.y, true); } } } },
+          scales: { x: ejeX({ stacked: true }), y: ejeY(null, { stacked: true, beginAtZero: true }) } }
+      });
+      var participacion = [{ label: 'Convenio por ' + unidad, data: dp, borderColor: C.naranja, pointRadius: 2 }];
+      if (grupo === 'dia') participacion.push({ label: 'Promedio 7 días', data: mm, borderColor: C.tinta });
+      h += '<p class="hsub">Participación del convenio</p>' + lienzo(G, 160, {
+        type: 'line', data: { labels: etq, datasets: participacion },
+        options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: leyenda(), tooltip: { callbacks: {
+          title: etiqueta, label: function (c) { return ' ' + c.dataset.label + ': ' + pct(c.parsed.y); } } } },
+          scales: { x: ejeX(), y: ejeY(function (v) { return num(v) + ' %'; }, { beginAtZero: true }) } }
+      });
+    }
+    if (ant) h += '<p class="hnota">Variación frente al ' + fechasConvenio(ant.desde, ant.hasta) + '.</p>';
+    function fila(et, campo, tipo, fmt) {
+      function celda(canal) {
+        var valor = act[canal][campo], previo = ant && ant[canal][campo];
+        return '<td>' + (esNum(valor) ? fmt(valor) : '—') + (ant && esNum(valor) && esNum(previo) ?
+          '<br><span class="chico ' + clsVar(valor, previo, tipo) + '">' + varCorta(valor, previo, tipo) + '</span>' : '') + '</td>';
+      }
+      return '<tr><td>' + et + '</td>' + celda('conv') + celda('farm') + '</tr>';
+    }
+    return h + '<div class="hscroll"><table class="htab"><thead><tr><th>Indicador</th><th>Convenio</th><th>Farmacia</th></tr></thead><tbody>' +
+      fila('Venta', 'venta', 'usd2', function (x) { return usd(x, true); }) + fila('Tickets', 'tk', 'ent', num) +
+      fila('Ticket promedio', 'ticket', 'usd2', function (x) { return usd(x, true); }) +
+      fila('Participación', 'part', 'pp', pct) + '</tbody></table></div>';
+  }
+
+  function seccionConvenio(G) {
+    var hoy = hoyCaracas(), r = rangoConvenio(hoy);
+    S.convenioHoyVisto = hoy;
+    return tarjeta('Convenio y farmacia', '', controlesConvenio(r, hoy) +
+      '<div id="hConvenioResultado">' + resultadoConvenio(window.Chart ? G : null, r, hoy) + '</div>', ' id="hConvenio"');
+  }
+
+  function actualizarConvenio(soloDatos, foco) {
+    var tarjetaActual = diaElemento('hConvenio'), resultado = diaElemento('hConvenioResultado');
+    if (!tarjetaActual || !resultado) return;
+    var graficas = [], hoy = hoyCaracas(), r = rangoConvenio(hoy);
+    S.charts = S.charts.filter(function (c) {
+      if (!resultado.contains(c.canvas)) return true;
+      c.destroy(); return false;
+    });
+    if (!soloDatos) tarjetaActual.querySelector('.hconvctl').outerHTML = controlesConvenio(r, hoy);
+    resultado.innerHTML = resultadoConvenio(window.Chart ? graficas : null, r, hoy);
+    S.convenioHoyVisto = hoy;
+    montarGraficas(graficas);
+    if (foco) {
+      var el = diaElemento(foco);
+      (el && !el.disabled ? el : diaElemento('hConvenioPeriodo')).focus({ preventScroll: true });
+    }
   }
   function clsVar(a, b, tipo) {
     if (!esNum(a) || !esNum(b)) return '';
