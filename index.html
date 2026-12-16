@@ -41,8 +41,6 @@
   #ffPanel {margin:0 0 15px;padding:14px}
   #ffLista div {display:flex;align-items:center;justify-content:space-between;font-size:13px;border-bottom:1px solid #eef0f4;overflow-wrap:anywhere}
   #ffLista button {color:#b0203a}
-  #unAuto {padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--borde)}
-  #unAuto:empty {display:none}
   .un .un-formulas {margin:0;border:0}
   .un .un-formulas summary {padding-top:7px;font-size:13px}
   .un .un-formulas .ecuacion {background:#f5f8ff;border-radius:10px;margin-top:6px}
@@ -490,7 +488,6 @@
   <div id="contenido">
     <div id="totalVivo"></div>
     <section id="utilidadNeta" class="un" aria-label="Utilidad neta del día" hidden>
-      <div id="unAuto" aria-live="polite"></div>
       <div id="unResultado" aria-live="polite"></div>
       <details id="unEdicion">
         <summary>Detalles y ajustes del resultado</summary>
@@ -2633,7 +2630,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     function conciliar(r, v) {
       if (v === null) return { estado:'Sin base', aviso:'Faltan las ventas sin IVA de Plade para este día.' };
       const a = r.reporte, b = r.manual;
-      if (!a && !b) return { estado:'Pendiente', aviso:'Falta el cierre contable con gastos e impuestos. La utilidad bruta se muestra por separado.' };
+      if (!a && !b) return { estado:'Pendiente', aviso:'Falta el cierre contable con gastos e impuestos.' };
       const diferencia = (a && a.venta !== v) || (b && b.venta !== v);
       if (diferencia) return { estado:'Revisar ventas', alerta:true,
         aviso:'Las ventas sin IVA cambiaron o no coinciden. ' +
@@ -2749,7 +2746,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
         }
       }
       listo = true;
-      if (fecha) { panel.hidden = false; rellenar(); pintarResultado(); consultarPlade(); }
+      if (fecha) { panel.hidden = false; rellenar(); pintarResultado(); }
       if (S.tab === 'historico' && S.prep) dibujar(true);
     }
     async function guardar(cambios) {
@@ -2784,77 +2781,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       fijarBase();
       avisar('');
     }
-    const cacheImportes = new Map(), enCurso = new Set();
     function matematico(c) {
       return (c < 0 ? '-' : '') + (Math.abs(c) / 100).toFixed(2).replace('.','{,}');
     }
-    function ecuaciones(n,v,costo) {
+    function ecuaciones(n,v) {
       if (n == null) return '';
       const valor = matematico(n);
       let h = '';
-      if (costo != null) h += formula(matematico(v) + ' - ' + matematico(costo) +
-        (n === v - costo ? ' = ' : ' \\approx ') + valor);
       if (v > 0) h += formula('\\frac{' + valor + '}{' + matematico(v) + '}\\times 100 \\approx ' +
         matematico(proporcion(n,10000,v)) + '\\%');
       return h ? '<details class="un-formulas"><summary>Ver cálculo</summary>' + h + '</details>' : '';
     }
-    function dibujarPlade() {
-      const auto = el('unAuto'), registro = cacheImportes.get(fecha), x = registro && registro.datos;
-      if (!registro) {
-        delete auto.dataset.vista;
-        auto.innerHTML = '<div class="un-nota">Consultando la utilidad en ventas de Plade…</div>';
-        return;
-      }
-      if (!x || x.fecha !== fecha || ![x.venta,x.bruta,x.costo].every(Number.isSafeInteger) ||
-          Math.abs(x.venta - x.costo - x.bruta) > 1) {
-        delete auto.dataset.vista;
-        auto.innerHTML = '<b>Utilidad bruta</b><div class="un-nota">Plade no entregó un resumen válido para el día.' +
-          '<button type="button" data-reintento>Reintentar</button></div>';
-        return;
-      }
-      const coincide = venta === x.venta && unidades === x.unidades;
-      const resumen = cifras(x.bruta,x.venta).replace('Margen neto','Margen bruto');
-      const h = '<div class="un-fila"><h2>Utilidad bruta</h2><span class="un-tag">Plade · ' +
-        esc(x.hora) + '</span></div>' + resumen +
-        '<div class="un-nota">Ventas sin IVA ' + dinero(x.venta) + ' · Costo ' + dinero(x.costo) + '</div>' +
-        (coincide ? '' : '<div class="un-nota un-alerta">El informe por producto tiene su propio corte.' +
-         (venta == null ? '' : ' Diferencia frente al panel de ventas ' + dinero(x.venta - venta) + '.') +
-         (esNum(unidades) && unidades !== x.unidades ? ' Unidades en el informe ' + num(x.unidades) + ' de ' + num(unidades) + '.' : '') + '</div>') +
-        (x.venta - x.costo === x.bruta ? '' : '<div class="un-nota">Plade redondea los totales por separado. Se conserva la utilidad que reportó.</div>') +
-        (Number.isSafeInteger(x.gastos) ? '<div class="un-nota">Gastos registrados ' + dinero(x.gastos) +
-          '. Resultado tras esos gastos ' + dinero(x.bruta - x.gastos) + ', pendiente de cierre contable.</div>' :
-          '<div class="un-nota">Sin partidas de gastos confirmadas para este día.</div>') +
-        ecuaciones(x.bruta,x.venta,x.costo);
-      const abierto = auto.querySelector('details[open]');
-      if (auto.dataset.vista !== h) {
-        auto.innerHTML = h;
-        auto.dataset.vista = h;
-        if (abierto && auto.querySelector('details')) auto.querySelector('details').open = true;
-      }
-      const costo = formularios.manual.elements.costo;
-      if (coincide && !costo.value && document.activeElement !== costo) costo.value = (x.costo/100).toFixed(2).replace('.',',');
-    }
-    async function consultarPlade() {
-      const dia = fecha;
-      if (!dia || !acceso.activa || acceso.prueba) return;
-      const anterior = cacheImportes.get(dia);
-      dibujarPlade();
-      if (enCurso.has(dia) || (anterior && Date.now() - anterior.hora < (dia === hoyCaracas() ? 55000 : 3600000))) return;
-      enCurso.add(dia);
-      try {
-        const r = await acceso.pedir('utilidad',{fecha:dia});
-        if (!r.ok || !r.datos || r.datos.fecha !== dia) throw Error();
-        cacheImportes.set(dia,{hora:Date.now(),datos:r.datos});
-      } catch (e) { cacheImportes.set(dia,{hora:Date.now(),datos:null}); }
-      finally { enCurso.delete(dia); }
-      if (fecha === dia) dibujarPlade();
-    }
-    el('unAuto').onclick = e => {
-      if (e.target.hasAttribute('data-reintento')) { cacheImportes.delete(fecha); consultarPlade(); }
-    };
-    let unidades;
-    function mostrar(id, dia, sinIva, total, hora, un) {
-      unidades = un;
+    function mostrar(id, dia, sinIva, total, hora) {
       const lugar = el(id), cambia = fecha !== dia;
       if (lugar.nextElementSibling !== panel) lugar.after(panel);
       fecha = dia;
@@ -2862,7 +2800,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       corte = dia.split('-').reverse().join('/') + (hora ? ' · ' + hora : ' · Cierre');
       panel.hidden = !listo;
       if (cambia) { edicion.open = false; rellenar(); }
-      consultarPlade();
       if (!edicion.open || modo !== 'manual') fijarBase();
       pintarResultado();
     }
@@ -4484,14 +4421,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       ['horas','Qué incluye el importe horario',
         'Plade entrega juntas las ventas propias al menor y al mayor. El total horario conserva ese alcance. El nombre «ventas netas» se refiere a ventas y no permite conocer por sí solo la ganancia después de gastos.'],
 
-      ['utilidad','Utilidad bruta y margen bruto',
-        'La venta sin IVA V y el costo C de los productos vendidos deben corresponder al mismo corte. La utilidad bruta B es lo que queda para cubrir los demás gastos. El margen indica qué parte de cada 100 USD vendidos queda en esa etapa.',
-        ecuacion('B=V-C'), ecuacion('m_B=100\\,\\frac{B}{V}'),
-        'Un costo faltante impide calcular la utilidad bruta de forma completa. Las compras de inventario del período pueden incluir mercancía que aún no se ha vendido.'],
       ['utilidad','Utilidad neta y margen neto',
-        'Del resultado bruto se descuentan los gastos operativos, los financieros y el impuesto a la renta. Otros resultados O suma ingresos adicionales y resta gastos que aún no estén incluidos.',
-        ecuacion('N=B-G_{\\mathrm{op}}-G_{\\mathrm{fin}}-I+O'), ecuacion('m_N=100\\,\\frac{N}{V}'),
-        'Un resultado negativo representa una pérdida. Si la venta es cero puede haber una pérdida por gastos, pero el margen queda sin definir. Si faltan gastos o impuestos, la utilidad bruta por sí sola no determina la neta.'],
+        'De las ventas sin IVA V se restan el costo de los productos vendidos C, los gastos operativos, los financieros y el impuesto a la renta. Otros resultados O suma ingresos adicionales y resta gastos que aún no estén incluidos.',
+        ecuacion('N=V-C-G_{\\mathrm{op}}-G_{\\mathrm{fin}}-I+O'), ecuacion('m_N=100\\,\\frac{N}{V}'),
+        'Un resultado negativo representa una pérdida. Si la venta es cero puede haber una pérdida por gastos, pero el margen queda sin definir. Si faltan gastos o impuestos, el resultado queda pendiente.'],
       ['utilidad','Reporte, cálculo y estimación',
         'El reporte contable aporta el resultado del día. El cálculo manual reconstruye el mismo resultado por conceptos. Si las ventas cambian o las fuentes difieren, revisa las fechas y los importes antes de usar la cifra.',
         'Una estimación aplica el porcentaje elegido a la venta sin IVA. Se presenta por separado y queda fuera del resultado contable.',
