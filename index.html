@@ -5,8 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Facturación de hoy</title>
+<title>Facturación · FundaFarmacia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+<script>
+  function formula(tex) {
+    if (!window.katex) return '<span class="ecuacion sin-motor">No se pudo cargar KaTeX. Los cálculos siguen disponibles.</span>';
+    try {
+      return '<span class="ecuacion" tabindex="0">' + katex.renderToString(tex, {
+        displayMode:true, throwOnError:true, trust:false, maxExpand:500, output:'htmlAndMathml'
+      }) + '</span>';
+    } catch (e) { return '<span class="ecuacion sin-motor">Fórmula no disponible</span>'; }
+  }
+</script>
 <style>
+  .ecuacion { display:block; min-width:0; max-width:100%; overflow-x:auto; overflow-y:hidden;
+              font-size:clamp(13px,3.8vw,15px); color:#172f63; padding:4px 1px; }
+  .ecuacion .katex-display { margin:5px 0; width:max-content; min-width:100%; }
+  .ecuacion.sin-motor { font-size:12px; color:#80600d; }
+  .ecuacion:focus-visible { outline:2px solid #1D4ED8; outline-offset:2px; }
+  [hidden] {display:none!important}
+  #acceso {margin:clamp(24px,12vh,130px) auto;max-width:430px;padding:0 16px}
+  .ff-form {padding:22px;border-radius:20px;background:white;box-shadow:0 8px 26px #16244c0b;font-size:14px;line-height:1.55}
+  .ff-form h1 {margin:6px 0;font-size:25px;line-height:1.2;letter-spacing:-.4px}
+  .ff-form p {margin:10px 0;color:#50596f}
+  .ff-form label {display:block;margin-top:18px;font-weight:600}
+  .ff-form input,.ff-form textarea {display:block;min-width:0;width:100%;margin:5px 0 10px;padding:11px 12px;border:1px solid #b2bfd7;border-radius:9px;font:inherit;font-weight:400;font-size:16px}
+  .ff-form button,.ff-sesion button {background:#fff;font:inherit;color:var(--azul);border:0;cursor:pointer;padding:7px;border-radius:8px;font-weight:600}
+  .ff-form button[type=submit] {background:var(--azul);color:white;padding:11px 15px}
+  .ff-form button:disabled {opacity:.55;cursor:progress}
+  .ff-sesion {display:flex;align-items:center;gap:6px;font-size:12px;margin:0 0 12px;flex-wrap:wrap}
+  .ff-marca {font-weight:750;color:#214aae;letter-spacing:.3px;margin-right:auto;font-size:14px}
+  #ffPanel {margin:0 0 15px;padding:14px}
+  #ffLista div {display:flex;align-items:center;justify-content:space-between;font-size:13px;border-bottom:1px solid #eef0f4;overflow-wrap:anywhere}
+  #ffLista button {color:#b0203a}
+  #unAuto {padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--borde)}
+  #unAuto:empty {display:none}
+  .un .un-formulas {margin:0;border:0}
+  .un .un-formulas summary {padding-top:7px;font-size:13px}
+  .un .un-formulas .ecuacion {background:#f5f8ff;border-radius:10px;margin-top:6px}
+  .un button[data-reintento] {font-size:12px;padding:4px 9px;margin:0 5px}
+  @media(max-width:370px){.hero .total{font-size:clamp(34px,10.2vw,41px)} .mes{flex-wrap:wrap;gap:4px}}
+
   :root { --tinta:#14161F; --sec:#6E7180; --fondo:#F3F4F8; --borde:#ECEDF2; --azul:#1D4ED8; --azul2:#4F7BFF;
           --verde:#0A8F4E; --verde50:#E3F6EC; --rojo:#D1173D; --rojo50:#FDE7EC; }
   * { box-sizing:border-box; }
@@ -99,12 +139,31 @@
 <!-- ===== Pestañas Histórico, Sucursales y Pronóstico: estilos (historico.css) ===== -->
 <style>
 /* ===== Pestañas Histórico, Sucursales y Pronóstico (historico.css) ===== */
-  .pestanas { display:flex; gap:2px; margin-top:12px; padding:3px; border-radius:13px; background:#E4E6EE; }
+  .pestanas { gap:2px; margin-top:12px; padding:3px; border-radius:13px; background:#E4E6EE; }
   .pestanas button { flex:1 1 0; min-width:0; border:0; background:transparent; font:inherit; font-size:13.5px; font-weight:600;
                      color:var(--sec); padding:8px 2px; border-radius:10px; cursor:pointer; white-space:nowrap;
                      -webkit-tap-highlight-color:transparent; }
   .pestanas button.activa { background:#fff; color:var(--tinta); box-shadow:0 1px 3px rgba(20,22,31,.12); }
   .pestanas button:focus-visible { outline:2px solid var(--azul2); outline-offset:1px; }
+  .pestanas { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .pestanas button { min-height:38px; }
+  @media(min-width:520px) { .pestanas { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  .analisis { font-variant-numeric:tabular-nums; }
+  .analisis .hctl2 { flex-wrap:wrap; }
+  .analisis input { border:1px solid #bec7dc; border-radius:9px; background:#fff; color:var(--tinta); font:inherit; font-size:14px; padding:7px; }
+  .analisis .hseg button { padding:10px 0; }
+  .analisis .hcomp { flex-wrap:wrap; gap:4px 12px; color:var(--tinta); }
+  .analisis .hgrande { font-size:clamp(23px,6.6vw,32px); overflow-wrap:anywhere; }
+  .analisis .hk .s,.analisis .hk .v { white-space:normal; overflow-wrap:anywhere; }
+  .analisis .hsub { font-size:12px; font-weight:600; color:var(--sec); }
+  .analisis .a-fila { padding:10px 0; border-top:1px solid var(--borde); }
+  .analisis .a-fila .hcomp { border:0; margin:0; padding:0; font-size:13px; }
+  .analisis .a-barra { position:relative; height:7px; margin:7px 0 0; border-radius:4px; background:#eef1f7; }
+  .analisis .a-barra::after { position:absolute; left:50%; top:-2px; height:11px; content:""; border-left:1px solid #8791a6; }
+  .analisis .a-barra i { position:absolute; height:100%; border-radius:3px; }
+  .analisis .a-pos { color:#087043; }
+  .analisis .a-neg { color:#b0203a; }
+  .analisis summary { font-size:13px; color:var(--azul); cursor:pointer; padding:10px 0 2px; font-weight:600; }
   #vistaHist[hidden] { display:none; }
   #vistaHist { font-size:14px; }
   #diaControles { margin:14px 0; display:grid; gap:10px; }
@@ -115,6 +174,30 @@
   #diaControles button:disabled { opacity:.45; cursor:default; }
   #diaControles button[aria-pressed="true"] { background:var(--azul); border-color:var(--azul); color:#fff; }
   .dia-fecha label { font-size:13px; font-weight:600; }
+
+  /* Guía de las fórmulas */
+  .guiaAccion { display:flex; justify-content:flex-end; margin-top:5px; }
+  .guiaAccion button { display:flex; align-items:center; gap:5px; background:none; border:none; color:var(--azul);
+                       font:inherit; font-size:13px; font-weight:600; padding:7px 4px; cursor:pointer; }
+  .guiaAccion button::before { content:"?"; border:1.5px solid currentColor; border-radius:50%; width:15px; line-height:15px; }
+  #guia { box-sizing:border-box; width:min(580px,96vw); max-width:none; height:min(760px,92vh); height:min(760px,92dvh);
+          max-height:none; margin:auto; padding:0; border:0; color:var(--tinta); border-radius:20px; box-shadow:0 12px 70px #11234145; }
+  #guia::backdrop { background:rgba(20,28,47,.52); }
+  #guia[open] { display:flex; flex-direction:column; }
+  #guia header { padding:14px 16px; border-bottom:1px solid var(--borde); }
+  #guia h2 { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:0 0 10px; font-size:18px; }
+  #guia button, #guia select, #guia input { font:inherit; font-size:16px; padding:8px; border:1px solid #bec7dc; border-radius:10px;
+                                          color:var(--tinta); min-width:0; max-width:100%; background:#fff; }
+  #guia button { background:var(--fondo); border:0; color:var(--azul); cursor:pointer; font-size:14px; padding:10px; }
+  #guia .guiaFiltros { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px; }
+  #guia .guiaContenido { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 16px 16px; }
+  #guia details { border-bottom:1px solid var(--borde); padding:0 0 4px; }
+  #guia h3 { font-size:13px; margin:16px 0 0; color:#526282; }
+  #guia summary { color:var(--azul); font-size:15px; font-weight:650; line-height:1.45; padding:12px 0; cursor:pointer; }
+  #guia p { margin:0 0 12px; font-size:14px; line-height:1.55; }
+  #guia .guiaMath { overflow:auto; margin:8px 0 14px; }
+  #guia :focus-visible, .guiaAccion :focus-visible { outline:2px solid var(--azul); outline-offset:2px; }
+  @media(max-width:450px){ #guia .guiaFiltros { grid-template-columns:1fr; } #guia h2 {font-size:16px;} }
 
   /* Resultado diario y acumulado */
   .un { margin-top:12px; padding:16px 18px; border-radius:18px; background:white;
@@ -279,6 +362,26 @@
   .hdias div { padding:6px 0; border-radius:10px; background:#F7F8FB; font-size:11px; color:var(--sec); }
   .hdias b { display:block; font-size:13px; white-space:nowrap; color:var(--tinta); font-variant-numeric:tabular-nums; }
 
+  /* Pronóstico */
+  .hp-cierre .hgrande2 { font-size:clamp(28px,7vw,36px); color:var(--azul); overflow-wrap:anywhere; }
+  .hp-cierre .hcomp { flex-wrap:wrap; gap:5px 12px; }
+  .hp-cierre .hcomp b { margin-left:auto; }
+  .hp-cifras { margin:12px 0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)); gap:8px; }
+  .hp-cifras div { padding:10px; background:#F3F6FE; border-radius:12px; }
+  .hp-cifras dt { color:#46516B; font-size:12px; }
+  .hp-cifras dd { font-size:clamp(16px,4.7vw,20px); margin:4px 0 0; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .hp-rangos { margin:12px 0 0; padding:10px 12px; background:#F7F8FB; border-radius:12px; }
+  .hp-rangos div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 8px; font-size:13px; }
+  .hp-rangos div + div { margin-top:7px; }
+  .hp-rangos dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+  .hp-detalle { margin-top:12px; border-top:1px solid var(--borde); }
+  .hp-detalle summary { cursor:pointer; padding:12px 0 5px; font-size:14px; font-weight:650; color:var(--azul); }
+  .hp-detalle summary:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:4px; }
+  .hp-detalle .hlista .it { flex-wrap:wrap; gap:4px 12px; }
+  .hp-detalle .hlista .it .x { flex:1 1 155px; }
+  .hp-detalle .hdias { grid-template-columns:repeat(auto-fit,minmax(35px,1fr)); }
+  .hp-diagnostico { margin:24px 0 10px; font-size:17px; font-weight:700; }
+
   /* Mapas de calor (SVG) */
   .hcal { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:12px; }
   .hcal svg { display:block; }
@@ -320,11 +423,47 @@
 </style>
 </head>
 <body>
-<main>
+<section id="acceso" aria-label="Acceso al tablero">
+  <form class="ff-form" id="ffLogin">
+    <div class="ff-marca">FundaFarmacia</div>
+    <h1>Facturación</h1>
+    <p>Ingresa con tu correo autorizado. El código de acceso dura 10 minutos.</p>
+    <label>Correo electrónico<input name="correo" type="email" required autocomplete="email" maxlength="254"></label>
+    <label hidden id="ffVerifica">Código de 8 dígitos<input name="codigo" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code"></label>
+    <button type="submit">Solicitar código</button>
+    <button type="button" id="ffVolver" hidden>Cambiar correo o reenviar</button>
+    <p id="ffAviso" role="status"></p>
+  </form>
+</section>
+<main id="tablero" hidden>
+  <div class="ff-sesion"><span class="ff-marca">FundaFarmacia</span>
+    <button type="button" id="ffAccesos" hidden aria-controls="ffPanel" aria-expanded="false">Administrar accesos</button>
+    <button type="button" id="ffSalir">Salir</button>
+  </div>
+  <form id="ffPanel" class="ff-form" hidden>
+    <b>Cuentas autorizadas</b>
+    <p id="ffAdmin"></p><div id="ffLista"></div>
+    <label>Agregar correos<textarea required id="ffNuevos" rows="2" placeholder="Separa los correos con comas o saltos de línea"></textarea></label>
+    <button type="submit">Autorizar</button>
+    <p id="ffAvisoAdmin" role="status"></p>
+  </form>
   <div class="cab"><span id="fecha">Facturación de hoy</span>
     <span class="estado"><span class="punto" id="punto"></span><span id="estado">cargando…</span></span></div>
   <div class="cab" id="cabDia" hidden><span id="diaTitulo"></span></div>
-  <nav class="pestanas" id="pestanas" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-tab="hoy" class="activa" aria-selected="true">Hoy</button><button type="button" role="tab" data-tab="horas" aria-selected="false">Por hora</button><button type="button" role="tab" data-tab="historico" aria-selected="false">Histórico</button><button type="button" role="tab" data-tab="sucursales" aria-selected="false">Sucursales</button><button type="button" role="tab" data-tab="pronostico" aria-selected="false">Pronóstico</button></nav>
+  <nav class="pestanas" id="pestanas" role="tablist" aria-label="Vistas"><button type="button" role="tab" data-tab="hoy" class="activa" aria-selected="true">Hoy</button><button type="button" role="tab" data-tab="horas" aria-selected="false">Por hora</button><button type="button" role="tab" data-tab="historico" aria-selected="false">Histórico</button><button type="button" role="tab" data-tab="sucursales" aria-selected="false">Sucursales</button><button type="button" role="tab" data-tab="pronostico" aria-selected="false">Pronóstico</button><button type="button" role="tab" data-tab="analisis" aria-selected="false">Análisis</button></nav>
+  <div class="guiaAccion">
+    <button id="abrirGuia" type="button" aria-haspopup="dialog" aria-controls="guia">Guía de indicadores y fórmulas</button>
+  </div>
+  <dialog id="guia" aria-labelledby="guiaTitulo">
+    <header>
+      <h2 id="guiaTitulo">Guía de facturación <button type="button" id="cerrarGuia" autofocus>Cerrar</button></h2>
+      <div class="guiaFiltros">
+        <select id="guiaTema" aria-label="Tema de la guía"></select>
+        <input id="guiaBuscar" type="search" autocomplete="off" placeholder="Buscar en toda la guía" aria-label="Buscar en toda la guía">
+      </div>
+    </header>
+    <div id="guiaContenido" class="guiaContenido"></div>
+  </dialog>
   <section id="diaControles" aria-label="Consulta diaria de ventas" hidden>
     <div class="dia-fecha">
       <button type="button" id="diaAnterior" aria-label="Ir al día anterior" title="Día anterior">←</button>
@@ -342,9 +481,10 @@
   <div id="contenido">
     <div id="totalVivo"></div>
     <section id="utilidadNeta" class="un" aria-label="Utilidad neta del día" hidden>
+      <div id="unAuto" aria-live="polite"></div>
       <div id="unResultado" aria-live="polite"></div>
       <details id="unEdicion">
-        <summary>Registrar o revisar el resultado</summary>
+        <summary>Detalles y ajustes del resultado</summary>
         <div class="un-modos" role="group" aria-label="Fuente del resultado">
           <button type="button" data-fuente="reporte" aria-pressed="true">Reporte</button>
           <button type="button" data-fuente="manual" aria-pressed="false">Costos y gastos</button>
@@ -499,11 +639,7 @@ var facturacionHoraria = (function () {
       }
       response=data;pending=false;draw();
     }
-    const k=clave();
-    if(!k){failure();return;}
-    const params=new URLSearchParams({formato:'horas',k:k,fecha:day,sucursal:id});
-    fetch(API+'?'+params.toString(),{cache:'no-store',referrerPolicy:'no-referrer'})
-      .then(r=>{if(!r.ok)throw Error();return r.json();})
+    acceso.pedir('horas',{fecha:day,sucursal:id})
       .then(r=>{if(r&&r.ok)success(r.datos);else failure();},failure);
   }
   function branchData(d){
@@ -548,7 +684,7 @@ var facturacionHoraria = (function () {
 })();
 </script>
 <script>
-  // Dirección de la app web de Apps Script (modo datos). La clave va en el link después de #k= y nunca llega a GitHub.
+  // La API valida el correo autorizado y la sesión en cada solicitud.
   var API = 'https://script.google.com/macros/s/AKfycbyBAqww70el0Vcrl-6SbSuQYJ7-CoPuhq3YRMWZXV7xk3mMxPBKv1pbwheMi2lDGtrc1Q/exec';
   var CADA = 60000;
   var DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
@@ -691,30 +827,120 @@ var facturacionHoraria = (function () {
     a.style.display = 'block';
   }
 
-  // La clave se lee en cada consulta (si se cambia lo que va después de #k= sin recargar, se usa la nueva).
-  function clave() {
-    var m = location.hash.match(/k=([^&]+)/) || location.search.match(/k=([^&]+)/);
-    var k = m ? m[1] : '';
-    try { k = decodeURIComponent(k); } catch (e) {}
-    return k.replace(/[^0-9a-zA-Z]/g, '');
-  }
+  // Solo se envían sesiones en el cuerpo de POST. Una clave en la URL nunca abre el tablero.
+  const acceso = (function() {
+    const el = id => document.getElementById(id), login = el('ffLogin'), panel = el('ffPanel');
+    const nombre = 'ff.acceso.v1', prueba = !!window.DATOS_PRUEBA && location.protocol === 'file:';
+    let sesion = null, saliendo = false;
+    try {
+      const datos = JSON.parse(sessionStorage.getItem(nombre));
+      if (datos && datos.hasta > Date.now() && datos.token) sesion = datos;
+      else sessionStorage.removeItem(nombre);
+    } catch (e) {}
+    if (location.hash || location.search) history.replaceState(null,'',location.pathname);
+    if (prueba) sesion = {token:'prueba',admin:false,local:'prueba',hasta:Date.now()+3600000};
+    function salir() {
+      if (saliendo) return;
+      saliendo = true;
+      el('tablero').hidden = true;
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      try { sessionStorage.removeItem(nombre); } catch (e) {}
+      location.replace(location.pathname);
+    }
+    async function pedir(formato, campos) {
+      const r = await fetch(API, {method:'POST', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify(Object.assign({formato:formato,token:sesion && sesion.token},campos || {}))});
+      if (!r.ok) throw Error('Sin conexión');
+      const resp = await r.json();
+      if (resp.acceso === false && sesion) { salir(); throw Error('Sesión vencida'); }
+      return resp;
+    }
+    const correo = login.elements.correo, codigo = login.elements.codigo;
+    const aviso = el('ffAviso'), solicitar = login.querySelector('button[type=submit]');
+    function paso(verificar) {
+      el('ffVerifica').hidden = el('ffVolver').hidden = !verificar;
+      correo.readOnly = codigo.required = verificar;
+      codigo.value = aviso.textContent = '';
+      solicitar.textContent = verificar ? 'Entrar' : 'Solicitar código';
+      (verificar ? codigo : correo).focus();
+    }
+    el('ffVolver').onclick = () => paso(false);
+    login.onsubmit = async function(e) {
+      e.preventDefault();
+      const confirmar = codigo.required;
+      solicitar.disabled = el('ffVolver').disabled = true;
+      aviso.textContent = confirmar ? 'Verificando…' : 'Solicitando código…';
+      try {
+        const r = await pedir(confirmar ? 'confirmar' : 'solicitar',{correo:correo.value.trim(),codigo:codigo.value});
+        if (!r.ok) { aviso.textContent = r.error; return; }
+        if (!confirmar) {
+          paso(true);
+          aviso.textContent = 'Si tu cuenta está autorizada, recibirás un código por correo. Espera un minuto antes de solicitar otro.';
+        } else {
+          sessionStorage.setItem(nombre,JSON.stringify(r.datos));
+          location.reload();
+        }
+      } catch (e) { aviso.textContent = 'No se pudo conectar con Facturación. Vuelve a intentarlo.'; }
+      finally { solicitar.disabled = el('ffVolver').disabled = false; }
+    };
+    async function administrar(op,correos) {
+      const mensaje = el('ffAvisoAdmin');
+      mensaje.textContent = 'Consultando…';
+      try {
+        const resp = await pedir(op,{correos});
+        if (!resp.ok) { mensaje.textContent = 'No se pudo actualizar. Revisa las direcciones.'; return; }
+        const lista = el('ffLista');
+        lista.replaceChildren();
+        resp.datos.forEach(c => {
+          const fila = document.createElement('div'), boton = document.createElement('button');
+          fila.textContent = c;
+          boton.type = 'button'; boton.textContent = 'Retirar';
+          boton.onclick = () => { if (confirm('¿Retirar el acceso de ' + c + '?')) administrar('retirar',[c]); };
+          fila.append(boton); lista.append(fila);
+        });
+        if (op === 'agregar') panel.reset();
+        mensaje.textContent = op === 'cuentas' ? 'Cada persona debe solicitar su código en esta página.' : 'Lista actualizada.';
+      } catch (e) { mensaje.textContent = 'No se pudo actualizar. Reintenta en unos minutos.'; }
+    }
+    panel.onsubmit = function(e) {
+      e.preventDefault();
+      const correos = el('ffNuevos').value.split(/[,;\s]+/).filter(Boolean);
+      administrar('agregar',correos);
+    };
+    el('ffAccesos').onclick = function() {
+      panel.hidden = !panel.hidden;
+      this.setAttribute('aria-expanded',String(!panel.hidden));
+      if (!panel.hidden) administrar('cuentas');
+    };
+    el('ffSalir').onclick = async function(){
+      this.disabled = true;
+      try { await pedir('salir'); } finally { salir(); }
+    };
+    if (sesion) {
+      el('acceso').hidden = true;
+      el('tablero').hidden = false;
+      el('ffAccesos').hidden = !sesion.admin;
+      if (sesion.admin) el('ffAdmin').textContent = 'Administrador · ' + sesion.correo;
+      setTimeout(salir,Math.max(1,sesion.hasta - Date.now()));
+      window.addEventListener('pageshow',e => { if (e.persisted) location.reload(); });
+    }
+    return { pedir, local:sesion && sesion.local, activa:!!sesion, prueba };
+  })();
 
   function cargar() {
     if (window.DATOS_PRUEBA) { pintar(window.DATOS_PRUEBA); return; }
-    var CLAVE = clave();
-    if (!CLAVE) { fallo('el link no trae la clave; usa el botón del reporte diario'); return; }
-    fetch(API + '?formato=json&k=' + encodeURIComponent(CLAVE), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (r) { if (r && r.ok) { pintar(r.datos); pedirMinutos(r.datos, CLAVE); } else fallo(r && r.error === 'Link no válido' ? 'el link no es válido' : (r && r.error) || 'sin respuesta'); })
+    if (!acceso.activa) return;
+    acceso.pedir('json')
+      .then(function (r) { if (r && r.ok) { pintar(r.datos); pedirMinutos(r.datos); } else fallo(r && r.error === 'Link no válido' ? 'el link no es válido' : (r && r.error) || 'sin respuesta'); })
       .catch(function (err) { fallo(err); });
   }
   // Precisión al minuto: el detalle de facturas del día de referencia se descarga aparte, una sola vez (es pesado).
   var minutosPedido = null;
-  function pedirMinutos(d, k) {
+  function pedirMinutos(d) {
     if (!d.pedirMinutos || minutosPedido === d.sem) return;
     minutosPedido = d.sem;
-    fetch(API + '?formato=minutos&k=' + encodeURIComponent(k), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+    acceso.pedir('minutos')
       .then(function (r) { if (r && r.ok && r.datos && r.datos.listo) cargar(); })
       .catch(function () {});
   }
@@ -2013,7 +2239,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
  * historico.js — Pestañas Histórico, Sucursales y Pronóstico de «Facturación de hoy».
  *
  * - La pestaña «Hoy» es la vista original y no se toca: aquí solo se oculta o se muestra.
- * - El histórico se pide al abrir una pestaña que lo necesita (API?formato=historico&k=…),
+ * - El histórico se pide al abrir una pestaña que lo necesita (POST histórico),
  *   se guarda en memoria y se refresca si la página lleva abierta más de 1 hora.
  *   Mientras el servidor responda faltan > 0, se vuelve a pedir a los ~3 s y se dibuja lo parcial.
  * - Chart.js 4.4.1 se carga perezosamente desde cdnjs, solo al abrir una pestaña con gráficas.
@@ -2037,10 +2263,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   var ORDEN_SEM = [1, 2, 3, 4, 5, 6, 0];
   var PERIODOS = [['30', '30 días'], ['90', '90 días'], ['365', '12 meses'], ['todo', 'Todo']];
   var PERIODOS_CONVENIO = { dia:'Día', semana:'Semana', mes:'Mes', trimestre:'Trimestre', anio:'Año', todo:'Todo el histórico', rango:'Rango personalizado' };
-  var PESTANAS = ['hoy', 'horas', 'historico', 'sucursales', 'pronostico'];
+  var PESTANAS = ['hoy', 'horas', 'historico', 'sucursales', 'pronostico', 'analisis'];
 
   var S = {
     tab: 'hoy', periodo: '90', iva: true, fechaElegida: null, detalleDia: 'resumen',
+    diasAnalisis: 7, finAnalisis: null,
     convenioPeriodo: 'dia', convenioFecha: null, convenioDesde: null, convenioHasta: null, convenioHoyVisto: null,
     datos: null, prep: null, cache: {}, cargando: false, error: null, cargadoEn: 0, cargadoPara: null, intentoEn: 0, timer: null,
     hoy: null, charts: [], orden: { col: 'venta', dir: -1 }, sucSel: null, ultimoCalculoMs: 0
@@ -2194,14 +2421,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
 
   /* ============================== carga ============================== */
 
-  function clave() {
-    if (typeof window.clave === 'function') return window.clave();
-    var m = location.hash.match(/k=([^&]+)/) || location.search.match(/k=([^&]+)/);
-    var k = m ? m[1] : '';
-    try { k = decodeURIComponent(k); } catch (e) {}
-    return k.replace(/[^0-9a-zA-Z]/g, '');
-  }
-
   function errorPropio(m) { var e = new Error(m); e.propio = true; return e; }
 
   function pedirHistorico() {
@@ -2213,16 +2432,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     if (window.DATOS_PRUEBA && typeof window.historicoPrueba === 'function') {
       p = new Promise(function (ok) { setTimeout(function () { ok({ ok: true, datos: window.historicoPrueba() }); }, 0); });
     } else {
-      var k = clave();
-      if (!k) p = Promise.reject(errorPropio('el link no trae la clave; use el botón del reporte diario'));
-      else p = fetch(window.API + '?formato=historico&k=' + encodeURIComponent(k), { cache: 'no-store' })
-        .then(function (r) {
-          // Un error del servidor (500, cuota, tiempo agotado, inicio de sesión) llega como HTML: no se muestra el texto técnico.
-          if (!r.ok) throw errorPropio(ERR_SERVIDOR);
-          return r.text().then(function (t) {
-            try { return JSON.parse(t); } catch (e) { throw errorPropio(ERR_SERVIDOR); }
-          });
-        }, function () { throw errorPropio(ERR_RED); });
+      p = acceso.pedir('historico').catch(function () { throw errorPropio(ERR_RED); });
     }
     p.then(function (r) {
       S.cargando = false;
@@ -2257,6 +2467,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     promesaChart = new Promise(function (ok, mal) {
       var s = document.createElement('script');
       s.src = URL_CHART;
+      s.integrity = 'sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD';
+      s.crossOrigin = 'anonymous';
       s.async = true;
       s.onload = function () { configurarChart(); ok(); };
       s.onerror = function () { promesaChart = null; s.remove(); mal(new Error('No se pudo cargar la librería de gráficas')); };
@@ -2327,7 +2539,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     function conciliar(r, v) {
       if (v === null) return { estado:'Sin base', aviso:'Faltan las ventas sin IVA de Plade para este día.' };
       const a = r.reporte, b = r.manual;
-      if (!a && !b) return { estado:'Pendiente', aviso:'Importa el resultado contable o registra los costos y gastos del día.' };
+      if (!a && !b) return { estado:'Pendiente', aviso:'Falta el cierre contable con gastos e impuestos. La utilidad bruta se muestra por separado.' };
       const diferencia = (a && a.venta !== v) || (b && b.venta !== v);
       if (diferencia) return { estado:'Revisar ventas', alerta:true,
         aviso:'Las ventas sin IVA cambiaron o no coinciden. ' +
@@ -2350,14 +2562,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       if (!fecha) return;
       const r = registros[fecha] || {}, c = conciliar(r, venta);
       let h = '<div class="un-fila"><h2>Utilidad neta</h2><span class="un-tag">' + c.estado + '</span></div>';
-      h += cifras(c.neto, venta);
+      if (c.neto != null) h += cifras(c.neto, venta) + ecuaciones(c.neto,venta);
       h += '<div class="un-nota">' + esc(corte) + (venta === null ? '' : ' · Ventas sin IVA ' + dinero(venta)) + '</div>';
       if (c.aviso) h += '<div class="un-nota' + (c.alerta ? ' un-alerta' : '') + '">' + c.aviso + '</div>';
       if (r.estimacion != null && venta > 0 && Number.isSafeInteger(proporcion(r.estimacion,venta,10000))) {
         h += '<div class="un-est">Estimación · ' + porcentaje(r.estimacion) +
           ' de ventas sin IVA · <b>' + dinero(proporcion(r.estimacion,venta,10000)) + '</b></div>';
       }
-      if (el('unResultado').innerHTML !== h) el('unResultado').innerHTML = h;
+      if (el('unResultado').dataset.vista !== h) {
+        el('unResultado').innerHTML = h;
+        el('unResultado').dataset.vista = h;
+      }
       const m = r.manual, a = r.reporte;
       el('unGuardado').textContent = [
         a && 'Reporte ' + dinero(a.neto) + ' sobre ' + dinero(a.venta),
@@ -2379,7 +2594,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       const texto = faltan ? 'Hay resultados para ' + (dias - faltan) + ' de ' + dias +
         ' días. Completa los días pendientes en Hoy → Resumen. Las estimaciones se excluyen.' :
         'Ventas sin IVA ' + dinero(v) + ' · ' + (dias - manuales) + ' días con reporte y ' + manuales + ' con cálculo manual.';
-      return tarjeta('Utilidad neta del período', texto, faltan ? '' : cifras(n,v), ' class="ht un"');
+      return tarjeta('Utilidad neta del período', texto, faltan ? '' : cifras(n,v) + ecuaciones(n,v), ' class="ht un"');
     }
 
     // Una fila consolidada por fecha. Validar todo antes de reemplazar cualquier día.
@@ -2420,7 +2635,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     // Solo el navegador guarda los registros. La clave del enlace no se persiste.
     const codificar = s => new TextEncoder().encode(s);
     async function abrir() {
-      const k = clave();
+      const k = acceso.local;
       if (k && window.crypto && crypto.subtle) {
         try {
           const hash = s => crypto.subtle.digest('SHA-256',codificar(s + k));
@@ -2440,7 +2655,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
         }
       }
       listo = true;
-      if (fecha) { panel.hidden = false; rellenar(); pintarResultado(); }
+      if (fecha) { panel.hidden = false; rellenar(); pintarResultado(); consultarPlade(); }
       if (S.tab === 'historico' && S.prep) dibujar(true);
     }
     async function guardar(cambios) {
@@ -2475,7 +2690,77 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       fijarBase();
       avisar('');
     }
-    function mostrar(id, dia, sinIva, total, hora) {
+    const cacheImportes = new Map(), enCurso = new Set();
+    function matematico(c) {
+      return (c < 0 ? '-' : '') + (Math.abs(c) / 100).toFixed(2).replace('.','{,}');
+    }
+    function ecuaciones(n,v,costo) {
+      if (n == null) return '';
+      const valor = matematico(n);
+      let h = '';
+      if (costo != null) h += formula(matematico(v) + ' - ' + matematico(costo) +
+        (n === v - costo ? ' = ' : ' \\approx ') + valor);
+      if (v > 0) h += formula('\\frac{' + valor + '}{' + matematico(v) + '}\\times 100 \\approx ' +
+        matematico(proporcion(n,10000,v)) + '\\%');
+      return h ? '<details class="un-formulas"><summary>Ver cálculo</summary>' + h + '</details>' : '';
+    }
+    function dibujarPlade() {
+      const auto = el('unAuto'), registro = cacheImportes.get(fecha), x = registro && registro.datos;
+      if (!registro) {
+        delete auto.dataset.vista;
+        auto.innerHTML = '<div class="un-nota">Consultando la utilidad en ventas de Plade…</div>';
+        return;
+      }
+      if (!x || x.fecha !== fecha || ![x.venta,x.bruta,x.costo].every(Number.isSafeInteger) ||
+          Math.abs(x.venta - x.costo - x.bruta) > 1) {
+        delete auto.dataset.vista;
+        auto.innerHTML = '<b>Utilidad bruta</b><div class="un-nota">Plade no entregó un resumen válido para el día.' +
+          '<button type="button" data-reintento>Reintentar</button></div>';
+        return;
+      }
+      const coincide = venta === x.venta && unidades === x.unidades;
+      const resumen = cifras(x.bruta,x.venta).replace('Margen neto','Margen bruto');
+      const h = '<div class="un-fila"><h2>Utilidad bruta</h2><span class="un-tag">Plade · ' +
+        esc(x.hora) + '</span></div>' + resumen +
+        '<div class="un-nota">Ventas sin IVA ' + dinero(x.venta) + ' · Costo ' + dinero(x.costo) + '</div>' +
+        (coincide ? '' : '<div class="un-nota un-alerta">El informe por producto tiene su propio corte.' +
+         (venta == null ? '' : ' Diferencia frente al panel de ventas ' + dinero(x.venta - venta) + '.') +
+         (esNum(unidades) && unidades !== x.unidades ? ' Unidades en el informe ' + num(x.unidades) + ' de ' + num(unidades) + '.' : '') + '</div>') +
+        (x.venta - x.costo === x.bruta ? '' : '<div class="un-nota">Plade redondea los totales por separado. Se conserva la utilidad que reportó.</div>') +
+        (Number.isSafeInteger(x.gastos) ? '<div class="un-nota">Gastos registrados ' + dinero(x.gastos) +
+          '. Resultado tras esos gastos ' + dinero(x.bruta - x.gastos) + ', pendiente de cierre contable.</div>' :
+          '<div class="un-nota">Sin partidas de gastos confirmadas para este día.</div>') +
+        ecuaciones(x.bruta,x.venta,x.costo);
+      const abierto = auto.querySelector('details[open]');
+      if (auto.dataset.vista !== h) {
+        auto.innerHTML = h;
+        auto.dataset.vista = h;
+        if (abierto && auto.querySelector('details')) auto.querySelector('details').open = true;
+      }
+      const costo = formularios.manual.elements.costo;
+      if (coincide && !costo.value && document.activeElement !== costo) costo.value = (x.costo/100).toFixed(2).replace('.',',');
+    }
+    async function consultarPlade() {
+      const dia = fecha;
+      if (!dia || !acceso.activa || acceso.prueba) return;
+      const anterior = cacheImportes.get(dia);
+      dibujarPlade();
+      if (enCurso.has(dia) || (anterior && Date.now() - anterior.hora < (dia === hoyCaracas() ? 55000 : 3600000))) return;
+      enCurso.add(dia);
+      try {
+        const r = await acceso.pedir('utilidad',{fecha:dia});
+        if (!r.ok || !r.datos || r.datos.fecha !== dia) throw Error();
+        cacheImportes.set(dia,{hora:Date.now(),datos:r.datos});
+      } catch (e) { cacheImportes.set(dia,{hora:Date.now(),datos:null}); }
+      finally { enCurso.delete(dia); }
+      if (fecha === dia) dibujarPlade();
+    }
+    el('unAuto').onclick = e => {
+      if (e.target.hasAttribute('data-reintento')) { cacheImportes.delete(fecha); consultarPlade(); }
+    };
+    let unidades;
+    function mostrar(id, dia, sinIva, total, hora, un) {
+      unidades = un;
       const lugar = el(id), cambia = fecha !== dia;
       if (lugar.nextElementSibling !== panel) lugar.after(panel);
       fecha = dia;
@@ -2483,6 +2768,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       corte = dia.split('-').reverse().join('/') + (hora ? ' · ' + hora : ' · Cierre');
       panel.hidden = !listo;
       if (cambia) { edicion.open = false; rellenar(); }
+      consultarPlade();
       if (!edicion.open || modo !== 'manual') fijarBase();
       pintarResultado();
     }
@@ -2595,7 +2881,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
         cantidad(s[2]) + ' tickets · ' + cantidad(s[3]) + ' unidades</div></div>';
     }).join('');
     diaElemento('totalCierre').innerHTML = total;
-    utilidad.mostrar('totalCierre',fecha,valor('ventaSinIva'),valor('venta'));
+    utilidad.mostrar('totalCierre',fecha,valor('ventaSinIva'),valor('venta'),null,valor('un'));
     diaElemento('filasCierre').innerHTML = filas ? '<div class="tarjeta"><div class="titulo">Ventas por sucursal</div>' + filas + '</div>' : '';
   }
   function mostrarDia() {
@@ -2624,10 +2910,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       diaElemento('filasCierre').innerHTML = '';
       diaElemento('totalCierre').textContent = 'Esperando los datos de hoy de Plade.';
     } else if (vivo && S.hoy) {
-      utilidad.mostrar('totalVivo',fecha,S.hoy.sinIva && S.hoy.sinIva.venta,S.hoy.venta,S.hoy.hora);
+      utilidad.mostrar('totalVivo',fecha,S.hoy.sinIva && S.hoy.sinIva.venta,S.hoy.venta,S.hoy.hora,S.hoy.un);
     }
   }
   function iniciar() {
+    if (!acceso.activa) return;
     var barra = document.getElementById('pestanas');
     if (!barra) return;
     // Se guarda la última respuesta del modo json (para el reparto convenio/farmacia de hoy y la proyección del mes).
@@ -2744,12 +3031,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       }
       return;
     }
+    if (S.tab === 'analisis') {
+      vista.innerHTML = avance() + vistaAnalisis();
+      return;
+    }
     if (!window.Chart) {
       if (!silencioso) {
         destruirGraficas();
         vista.innerHTML = avance() + '<div class="hestado"><span class="hgiro"></span>Preparando las gráficas…</div>';
       }
-      cargarChart().then(function () { dibujar(); }, function (e) {
+      const solicitante = S.tab;
+      cargarChart().then(function () { if (S.tab === solicitante) dibujar(); }, function (e) {
+        if (S.tab !== solicitante) return;
         vista.innerHTML = '<div class="hestado err">' + esc(e.message) + '. Revise la conexión.<br>' +
           '<button type="button" data-accion="reintentar-graficas">Reintentar</button></div>';
       });
@@ -2795,6 +3088,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       var acc = el.getAttribute('data-accion');
       if (acc === 'reintentar') { S.error = null; pedirHistorico(); dibujar(); }
       else if (acc === 'reintentar-graficas') dibujar();
+      else if (acc === 'dias-analisis') {
+        S.diasAnalisis = Number(el.dataset.v);
+        dibujar(true);
+        document.querySelector('.analisis [aria-pressed="true"]').focus({preventScroll:true});
+      }
       else if (acc === 'periodo') { S.periodo = el.getAttribute('data-v'); guardarPref(); dibujar(true); }
       else if (acc === 'iva') { S.iva = el.getAttribute('data-v') === '1'; guardarPref(); dibujar(true); }
       else if (acc === 'convenio-hoy' || acc === 'convenio-anterior' || acc === 'convenio-siguiente') {
@@ -2824,6 +3122,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     }
   }
   function alCambiar(e) {
+    if (e.target.id === 'finAnalisis') {
+      const ayer = Est.sumarDias(hoyCaracas(), -1);
+      if (e.target.validity.valid && e.target.value >= HIST_DESDE && e.target.value <= ayer) {
+        S.finAnalisis = e.target.value === ayer ? null : e.target.value;
+      }
+      dibujar(true);
+      diaElemento('finAnalisis').focus({preventScroll:true});
+      return;
+    }
     if (e.target.id === 'hselSuc') { S.sucSel = e.target.value; dibujar(true); }
     if (!e.target.closest('#hConvenio')) return;
     var id = e.target.id, valor = e.target.value, hoy = hoyCaracas();
@@ -2945,6 +3252,134 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   }
 
   /* ============================== HISTÓRICO ============================== */
+
+  /* Análisis de dos ventanas consecutivas. Plade informa los importes por sucursal con IVA. */
+  function vistaAnalisis() {
+    const n = S.diasAnalisis, ayer = Est.sumarDias(hoyCaracas(), -1), fin = S.finAnalisis || ayer;
+    const campos = S.datos.campos || ['fecha','venta','ventaSinIva','tk','un','convVenta','convTk','convUn','sucursales'];
+    const indice = campo => campos.indexOf(campo);
+    const porDia = new Map();
+    for (const fila of S.datos.dias) {
+      const fecha = fila[indice('fecha')];
+      porDia.set(fecha, porDia.has(fecha) ? null : fila);
+    }
+    const cent = v => Math.round(v * 100);
+    const monto = c => usd(c / 100, true);
+    const signo = c => (c > 0 ? '+' : '') + monto(c);
+    const color = c => c > 0 ? 'a-pos' : c < 0 ? 'a-neg' : '';
+    function agrupar(hasta) {
+      const desde = Est.sumarDias(hasta, 1 - n);
+      const a = { rango:fechaDMA(desde) + ' – ' + fechaDMA(hasta), dias:0, v:0, t:0, suc:new Map(), detalle:true };
+      for (let i = 0; i < n; i++) {
+        const f = porDia.get(Est.sumarDias(desde,i));
+        if (!f || !esNum(f[indice('venta')])) continue;
+        const v = cent(f[indice('venta')]), tk = f[indice('tk')];
+        a.dias++;
+        a.v += v;
+        if (!Number.isSafeInteger(tk) || tk < 0 || (!tk && v !== 0)) a.t = null;
+        else if (a.t !== null) a.t += tk;
+        const suc = f[indice('sucursales')];
+        if (!Array.isArray(suc)) { a.detalle = false; continue; }
+        // El reporte compacto omite las filas en cero. Conciliar cada día antes de tratar la omisión como cero.
+        let suma = 0;
+        const vistos = new Set();
+        for (const s of suc) {
+          if (!s || s[0] == null || !esNum(s[1]) || vistos.has(String(s[0]))) { a.detalle = false; continue; }
+          const id = String(s[0]), importe = cent(s[1]);
+          vistos.add(id);
+          suma += importe;
+          a.suc.set(id,(a.suc.get(id) || 0) + importe);
+        }
+        // Tanto el total como las sucursales se reciben redondeados a centavos.
+        if (Math.abs(suma - v) > Math.floor(suc.length / 2)) a.detalle = false;
+      }
+      return a;
+    }
+    const act = agrupar(fin), ant = agrupar(Est.sumarDias(fin,-n));
+    let h = '<div class="analisis"><div class="hctl"><div class="hseg" role="group" aria-label="Duración de cada período">' +
+      [7,30,90].map(d => '<button type="button" class="' + (n === d ? 'activa' : '') + '" data-accion="dias-analisis" data-v="' +
+        d + '" aria-pressed="' + (n === d) + '">' + d + ' días</button>').join('') +
+      '</div><div class="hctl2"><label for="finAnalisis">Último día del período</label><input type="date" id="finAnalisis" required min="' +
+      HIST_DESDE + '" max="' + ayer + '" value="' + fin + '"></div></div>';
+    if (act.dias < n || ant.dias < n) {
+      const cobertura = x => '<div class="hcomp"><span>' + x.rango + '</span><b>' + x.dias + ' de ' + n + ' días</b></div>';
+      return h + tarjeta('Faltan cierres para comparar', 'Elige otra fecha o un período más corto. Los días con ventas en cero sí cuentan.',
+        cobertura(act) + cobertura(ant)) + '</div>';
+    }
+
+    // Los cocientes conservan la precisión hasta el último paso. El segundo efecto absorbe el redondeo del primero.
+    function dividir(a,b) {
+      const d = BigInt(b);
+      const v = BigInt(a);
+      return (v < 0n ? -1 : 1) * Number(((v < 0n ? -v : v) + d / 2n) / d);
+    }
+    const delta = act.v - ant.v;
+    const cambio = ant.v > 0 ? dividir(BigInt(delta) * 10000n,ant.v) : null;
+    const ticket = x => x.t > 0 ? dividir(x.v,x.t) : null;
+    const p0 = ticket(ant), p1 = ticket(act);
+    function indicador(titulo,x,y,fmt,tipo) {
+      return '<div class="hk"><div class="e">' + titulo + '</div><div class="v">' + (x === null ? '—' : fmt(x)) +
+        '</div><div class="s">Antes ' + (y === null ? '—' : fmt(y)) + '</div>' +
+        chip(x,y,tipo) + '</div>';
+    }
+    const porcentaje = cambio === null ? '' : ' · ' + (cambio > 0 ? '+' : '') + pct(cambio / 100,2);
+    h += tarjeta('Ventas propias con IVA', act.rango + ' · USD',
+      '<div class="hgrande">' + monto(act.v) + '</div><div class="hnota">Período anterior · ' + ant.rango + '</div>' +
+      '<div class="hcomp"><span>' + monto(ant.v) + '</span><b class="' + color(delta) + '">' + signo(delta) + porcentaje + '</b></div>' +
+      '<div class="hgrid">' + indicador('Tickets',act.t,ant.t,num,'ent') +
+      indicador('Ticket promedio',p1 == null ? null : p1 / 100,p0 == null ? null : p0 / 100,x => usd(x,true),'usd2') + '</div>',
+      ' class="ht hres"');
+
+    function barra(nombre,c,max) {
+      return '<div class="a-fila"><div class="hcomp"><span>' + esc(nombre) + '</span><b class="' + color(c) + '">' + signo(c) +
+        '</b></div><div class="a-barra" aria-hidden="true"><i style="' + (c < 0 ? 'right:50%;background:var(--rojo)' :
+        'left:50%;background:var(--verde)') + ';width:' + (max ? 50 * Math.abs(c) / max : 0) + '%"></i></div></div>';
+    }
+
+    // KaTeX usa los mismos valores que las tarjetas. Los separadores se agrupan para respetar el formato local.
+    const numero = (x,dec) => (x < 0 ? '-' : '') + num(Math.abs(x),dec).replace(/,/g,'{,}').replace(/\./g,'{.}');
+    const valor = c => numero(c / 100,2);
+    const frac = (a,b) => '\\frac{' + a + '}{' + b + '}';
+    const grupo = x => '\\left(' + x + '\\right)';
+    const promedio = x => frac(valor(x.v),numero(x.t));
+    function ecuacion(titulo,expresion,resultado,exacto) {
+      return '<div class="hsub">' + titulo + '</div>' + formula(expresion + (exacto ? '=' : '\\approx ') + resultado);
+    }
+    const resta = valor(act.v) + '-' + valor(ant.v);
+    let formulas = ecuacion('Cambio en ventas · USD',resta,valor(delta),true);
+    if (cambio !== null) formulas += ecuacion('Variación porcentual',frac(resta,valor(ant.v)) + '\\times 100',
+      valor(cambio) + '\\%');
+    if (p0 !== null && p1 !== null) {
+      const cantidad = dividir(BigInt(act.t - ant.t) * BigInt(ant.v),ant.t), importe = delta - cantidad;
+      const max = Math.max(Math.abs(cantidad),Math.abs(importe));
+      h += tarjeta('¿Qué explica el cambio en ventas?', 'Primero se mide el cambio en la cantidad de tickets al importe promedio anterior. Luego se mide el cambio de importe con los tickets actuales.',
+        barra('Cantidad de tickets',cantidad,max) + barra('Importe por ticket',importe,max) +
+        '<div class="hcomp"><span>Variación total</span><b>' + signo(delta) + '</b></div>');
+      formulas += ecuacion('Ticket promedio anterior · USD',promedio(ant),valor(p0)) +
+        ecuacion('Ticket promedio actual · USD',promedio(act),valor(p1)) +
+        ecuacion('Efecto de la cantidad · USD',grupo(numero(act.t) + '-' + numero(ant.t)) +
+          '\\times ' + promedio(ant),valor(cantidad)) +
+        ecuacion('Efecto del importe · USD',numero(act.t) + '\\times ' +
+          grupo(promedio(act) + '-' + promedio(ant)),valor(importe));
+    } else {
+      h += tarjeta('Cantidad e importe por ticket', 'Para separar ambos efectos se necesitan registros completos y al menos un ticket en cada período.', '');
+    }
+    h += tarjeta('Cálculos del período','',formulas);
+    if (act.detalle && ant.detalle) {
+      const ids = new Set([...act.suc.keys(), ...ant.suc.keys()]);
+      const aportes = Array.from(ids,id => ({nombre:S.prep.nombres[id] || 'Sucursal ' + id,
+        dif:(act.suc.get(id) || 0) - (ant.suc.get(id) || 0)})).sort((a,b) => Math.abs(b.dif) - Math.abs(a.dif));
+      const filas = aportes.map(x => barra(x.nombre,x.dif,Math.abs(aportes[0].dif)));
+      const ajuste = delta - aportes.reduce((s,x) => s + x.dif,0);
+      h += tarjeta('Aporte de cada sucursal','Cambio en ventas con IVA, de mayor a menor impacto en USD.',
+        (filas.length ? filas.slice(0,5).join('') : '<div class="hnota">Sin actividad por sucursal en ambos períodos.</div>') +
+        (filas.length > 5 ? '<details><summary>Ver las demás sucursales (' + (filas.length - 5) + ')</summary>' + filas.slice(5).join('') + '</details>' : '') +
+        (ajuste ? '<div class="hnota">Diferencia por redondeo de los importes de Plade · ' + signo(ajuste) + '</div>' : ''));
+    } else {
+      h += tarjeta('Aporte de cada sucursal','Falta el desglose de alguna fecha o su suma difiere del total de Plade.', '');
+    }
+    return h + '</div>';
+  }
 
   function vistaHistorico(G) {
     var P = S.prep, w = ventana(), act = indicadores(w.a, w.b);
@@ -3667,89 +4102,115 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   }
 
   function vistaPronostico(G) {
-    var P = S.prep, M = modelo(), h = '', i, k;
+    var P = S.prep, h = '', i, k;
     if (P.N < 30) {
       return tarjeta('Pronóstico', 'Hacen falta al menos 30 días de historia para pronosticar. Hoy hay ' + P.N + '.', '');
     }
-    var hw = M.hw, fc = hw ? hw.pronostico : null;
+    var M = modelo(), hw = M.hw, fc = hw ? hw.pronostico : null;
+    // Conservar los detalles abiertos cuando se refresca la venta del día.
+    function detalle(id, titulo, html) {
+      var anterior = document.getElementById(id);
+      return '<details class="hp-detalle" id="' + id + '"' + (anterior && anterior.open ? ' open' : '') +
+        '><summary>' + titulo + '</summary>' + html + '</details>';
+    }
     function fechaH(k) { return Est.sumarDias(P.f1, k); }
     if (!hw) {
-      h += tarjeta('Pronóstico', 'No fue posible ajustar el modelo de pronóstico con los datos disponibles, por lo que no se muestran la proyección del mes ni el pronóstico de 14 días. El resto del análisis sí está disponible.', '');
+      h += tarjeta('Pronóstico', 'Los datos disponibles aún no permiten estimar el cierre del mes ni los próximos 14 días. Puedes consultar el análisis histórico.', '');
     } else {
 
     /* 1. Proyección del cierre del mes */
     var mesYM = M.hoyF.slice(0, 7), iniMes = mesYM + '-01';
     var aMes = Math.max(0, Est.difDias(P.f0, iniMes));
-    var vendHist = Est.difDias(P.f0, iniMes) <= P.N - 1 ? sumaRango(P.v, aMes, P.N - 1) : 0;
-    var vivo = S.hoy && S.hoy.hoy === M.hoyF && esNum(+S.hoy.venta) ? +S.hoy.venta : 0;
-    var dias = [], acumulado = [];
-    for (k = 1; k <= hw.pronostico.length; k++) {
-      var f = fechaH(k);
-      if (f < iniMes || f > M.fin) continue;
-      var p = fc[k - 1];
-      if (f === M.hoyF && vivo > 0) {
-        var resto = Math.max(0, p.valor - vivo), fr = p.valor > 0 ? resto / p.valor : 0;
-        // De hoy solo falta una parte: su error pesa en la misma proporción (peso = fr).
-        dias.push({ f: f, h: k, peso: fr, valor: resto, lo80: p.valor - (p.valor - p.lo80) * fr - (p.valor - resto), hi80: resto + (p.hi80 - p.valor) * fr,
-          lo95: resto - (p.valor - p.lo95) * fr, hi95: resto + (p.hi95 - p.valor) * fr, total: Math.max(p.valor, vivo) });
-      } else dias.push({ f: f, h: k, peso: 1, valor: p.valor, lo80: p.lo80, hi80: p.hi80, lo95: p.lo95, hi95: p.hi95, total: p.valor });
-    }
-    // Rango del cierre: varianza de la suma con la fórmula del modelo (los errores de días seguidos van juntos).
-    var pry = Est.proyeccionMes({ vendido: vendHist + vivo, pronosticoDias: dias, modelo: hw });
-    var mesAnt = Est.sumarDias(iniMes, -1).slice(0, 7);
-    function totalMes(ym) {
-      var a = Est.difDias(P.f0, ym + '-01'), b = Est.difDias(P.f0, finDeMes(ym + '-01'));
-      if (a < 0 || b > P.N - 1 || !cubierto(a, b)) return null;
-      return sumaRango(P.v, a, b);
-    }
-    var tAnt = totalMes(mesAnt), anioAnt = (+mesYM.slice(0, 4) - 1) + mesYM.slice(4), tAnio = totalMes(anioAnt);
-    var nombreMes = MESES_L[+mesYM.slice(5, 7) - 1];
-    var cuerpo = '<div class="hgrande2">' + usd(pry.total) + '</div>' +
-      '<div class="hrango">Rango probable (80 %): ' + usd(pry.lo80) + ' a ' + usd(pry.hi80) + '<br>Rango amplio (95 %): ' + usd(pry.lo95) + ' a ' + usd(pry.hi95) + '</div>' +
-      '<div class="hcomp" style="margin-top:10px"><span>Vendido hasta ahora' + (vivo ? ' (incluye hoy en vivo)' : '') + '</span><b>' + usd(pry.vendido) + '</b></div>' +
-      '<div class="hcomp"><span>Pronóstico de los días que faltan</span><b>' + usd(pry.resto) + '</b></div>' +
-      '<div class="hcomp"><span>Frente a ' + MESES_L[+mesAnt.slice(5, 7) - 1] + ' completo' + (tAnt !== null ? ' (' + usd(tAnt) + ')' : '') + '</span>' + (tAnt !== null ? chip(pry.total, tAnt) : '<span class="hchip">sin datos</span>') + '</div>' +
-      '<div class="hcomp"><span>Frente a ' + nombreMes + ' ' + anioAnt.slice(0, 4) + (tAnio !== null ? ' (' + usd(tAnio) + ')' : '') + '</span>' + (tAnio !== null ? chip(pry.total, tAnio) : '<span class="hchip">sin datos</span>') + '</div>';
-    // Gráfica del acumulado del mes
-    var nDias = +M.fin.slice(8, 10), etqM = [], real = [], proy = [], b80lo = [], b80hi = [], prevAc = [];
-    var acum = 0, pesosAc = [], porFecha = {}, z80 = Est.normInv(0.9);
-    dias.forEach(function (d) { porFecha[d.f] = d; });
-    var aAnt = Est.difDias(P.f0, mesAnt + '-01'), acAnt = 0;
-    for (var dm = 1; dm <= nDias; dm++) {
-      var fd = mesYM + '-' + (dm < 10 ? '0' : '') + dm, j = Est.difDias(P.f0, fd);
-      etqM.push(String(dm));
-      var ja = aAnt + dm - 1;
-      if (tAnt !== null && dm <= +finDeMes(mesAnt + '-01').slice(8, 10)) { acAnt += P.v[ja] || 0; prevAc.push(acAnt); } else prevAc.push(null);
-      if (j >= 0 && j <= P.N - 1) { acum += P.v[j] || 0; real.push(acum); proy.push(null); b80lo.push(null); b80hi.push(null); continue; }
-      if (fd === M.hoyF && vivo > 0) { real.push(acum + vivo); }
-      else real.push(null);
-      var d = porFecha[fd];
-      if (!d) { proy.push(null); b80lo.push(null); b80hi.push(null); continue; }
-      if (proy.every(function (x) { return x === null; })) { // une la proyección con el último real
-        var ult = proy.length - 1;
-        if (ult >= 0 && real[ult] !== null) { proy[ult] = real[ult]; b80lo[ult] = real[ult]; b80hi[ult] = real[ult]; }
+    var vendHist = sumaRango(P.v, aMes, P.N - 1);
+    var conCorte = S.hoy && S.hoy.hoy === M.hoyF && esNum(S.hoy.venta);
+    var vivo = conCorte ? S.hoy.venta : 0;
+    var dias = [], faltantes = Math.max(0, P.N - aMes) - diasConDatos(aMes, P.N - 1);
+    var finReal = Est.sumarDias(M.hoyF, -1);
+    var pendientes = Math.max(0, Est.difDias(P.f1 < iniMes ? Est.sumarDias(iniMes, -1) : P.f1, finReal));
+    // Si hay huecos internos, el modelo no los proyecta. El cierre quedaría subestimado.
+    if (faltantes) {
+      h += tarjeta('Cierre estimado de ' + MESES_L[+mesYM.slice(5, 7) - 1],
+        'Faltan registros dentro del mes. El cierre se calculará cuando se complete el histórico.', '');
+    } else {
+      for (k = 1; k <= hw.pronostico.length; k++) {
+        var f = fechaH(k);
+        if (f < iniMes || f > M.fin) continue;
+        var p = fc[k - 1];
+        if (f === M.hoyF && vivo > 0) {
+          var resto = Math.max(0, p.valor - vivo), fr = p.valor > 0 ? resto / p.valor : 0;
+          // De hoy solo falta una parte: su error pesa en la misma proporción (peso = fr).
+          dias.push({ f: f, h: k, peso: fr, valor: resto, lo80: p.valor - (p.valor - p.lo80) * fr - (p.valor - resto), hi80: resto + (p.hi80 - p.valor) * fr,
+            lo95: resto - (p.valor - p.lo95) * fr, hi95: resto + (p.hi95 - p.valor) * fr, total: Math.max(p.valor, vivo) });
+        } else dias.push({ f: f, h: k, peso: 1, valor: p.valor, lo80: p.lo80, hi80: p.hi80, lo95: p.lo95, hi95: p.hi95, total: p.valor });
       }
-      acum += (fd === M.hoyF ? vivo : 0) + d.valor;
-      while (pesosAc.length < d.h) pesosAc.push(0);
-      pesosAc[d.h - 1] = d.peso;
-      var sdAc = Math.sqrt(hw.varSuma(pesosAc));
-      proy.push(acum); b80lo.push(Math.max(acum - z80 * sdAc, 0)); b80hi.push(acum + z80 * sdAc);
+      // Rango del cierre: varianza de la suma con la fórmula del modelo (los errores de días seguidos van juntos).
+      var pry = Est.proyeccionMes({ vendido: vendHist + vivo, pronosticoDias: dias, modelo: hw });
+      var mesAnt = Est.sumarDias(iniMes, -1).slice(0, 7);
+      function totalMes(ym) {
+        var a = Est.difDias(P.f0, ym + '-01'), b = Est.difDias(P.f0, finDeMes(ym + '-01'));
+        if (a < 0 || b >= P.N || diasConDatos(a, b) !== b - a + 1) return null;
+        return sumaRango(P.v, a, b);
+      }
+      var tAnt = totalMes(mesAnt), anioAnt = (+mesYM.slice(0, 4) - 1) + mesYM.slice(4), tAnio = totalMes(anioAnt);
+      var nombreMes = MESES_L[+mesYM.slice(5, 7) - 1];
+      var nombreAnt = MESES_L[+mesAnt.slice(5, 7) - 1];
+      var corte = 'USD con IVA · Cierres hasta el ' + fechaDMA(P.f1);
+      if (conCorte) corte += ' · Incluye ventas del ' + fechaDM(M.hoyF) + (S.hoy.hora ? ' hasta las ' + esc(S.hoy.hora) : ' al último corte');
+      function comparacion(mes, valor) {
+        return '<div class="hcomp"><span>Frente a ' + mes + (esNum(valor) ? ' · ' + usd(valor) : '') +
+          '</span>' + (esNum(valor) ? chip(pry.total, valor) : '<span class="hchip">Sin cierre completo</span>') + '</div>';
+      }
+      var cuerpo = '<div class="hgrande2">' + usd(pry.total) + '</div>' +
+        '<dl class="hp-cifras"><div><dt>Ya vendido</dt><dd>' + usd(pry.vendido) + '</dd></div>' +
+        '<div><dt>' + (pendientes ? 'Estimación pendiente' : 'Por vender (estimado)') + '</dt><dd>' + usd(pry.resto) + '</dd></div></dl>' +
+        (pendientes ? '<p class="hnota">La estimación incluye ' + pendientes + (pendientes === 1 ? ' día sin cierre.' : ' días sin cierre.') + '</p>' : '') +
+        comparacion(nombreAnt + ' ' + mesAnt.slice(0, 4), tAnt) +
+        comparacion(nombreMes + ' ' + anioAnt.slice(0, 4), tAnio) +
+        '<dl class="hp-rangos"><div><dt>Rango del 80 %</dt><dd>' + usd(pry.lo80) + ' a ' + usd(pry.hi80) + '</dd></div>' +
+        '<div><dt>Rango del 95 %</dt><dd>' + usd(pry.lo95) + ' a ' + usd(pry.hi95) + '</dd></div></dl>' +
+        '<p class="hnota">El 95 % cubre más escenarios que el 80 %. El cierre real puede quedar fuera de ambos rangos.</p>' +
+        '<p class="hsub">Venta acumulada por día</p>';
+      // Gráfica del acumulado del mes
+      var nDias = +M.fin.slice(8, 10), etqM = [], real = [], proy = [], b80lo = [], b80hi = [], prevAc = [];
+      var acum = 0, pesosAc = [], porFecha = {}, z80 = Est.normInv(0.9);
+      dias.forEach(function (d) { porFecha[d.f] = d; });
+      var aAnt = Est.difDias(P.f0, mesAnt + '-01'), acAnt = 0, diasAnt = +finDeMes(mesAnt + '-01').slice(8, 10);
+      for (var dm = 1; dm <= nDias; dm++) {
+        var fd = mesYM + '-' + (dm < 10 ? '0' : '') + dm, j = Est.difDias(P.f0, fd);
+        etqM.push(String(dm));
+        var ja = aAnt + dm - 1;
+        if (tAnt !== null && dm <= diasAnt) { acAnt += P.v[ja] || 0; prevAc.push(acAnt); } else prevAc.push(null);
+        if (j >= 0 && j <= P.N - 1) { acum += P.v[j] || 0; real.push(acum); proy.push(null); b80lo.push(null); b80hi.push(null); continue; }
+        if (fd === M.hoyF && conCorte && !pendientes) { real.push(acum + vivo); }
+        else real.push(null);
+        var d = porFecha[fd];
+        if (!d) { proy.push(null); b80lo.push(null); b80hi.push(null); continue; }
+        if (!pesosAc.length) { // une la proyección con el último real
+          var ult = proy.length - 1;
+          if (ult >= 0 && real[ult] !== null) { proy[ult] = real[ult]; b80lo[ult] = real[ult]; b80hi[ult] = real[ult]; }
+        }
+        acum += (fd === M.hoyF ? vivo : 0) + d.valor;
+        while (pesosAc.length < d.h) pesosAc.push(0);
+        pesosAc[d.h - 1] = d.peso;
+        var sdAc = Math.sqrt(hw.varSuma(pesosAc));
+        proy.push(acum); b80lo.push(Math.max(acum - z80 * sdAc, fd >= M.hoyF ? pry.vendido : vendHist)); b80hi.push(acum + z80 * sdAc);
+      }
+      cuerpo += lienzo(G, 220, {
+        type: 'line',
+        data: { labels: etqM, datasets: [
+          { label: '_alto', data: b80hi, borderWidth: 0, pointRadius: 0, fill: false },
+          { label: 'Rango 80 %', data: b80lo, borderWidth: 0, pointRadius: 0, backgroundColor: alfa(C.azul, 0.14), fill: '-1' },
+          { label: 'Vendido', data: real, borderColor: C.azul, backgroundColor: C.azul },
+          { label: 'Proyección', data: proy, borderColor: C.azul, borderDash: [5, 4], backgroundColor: C.azul },
+          { label: nombreAnt + ' (referencia)', data: prevAc, borderColor: C.gris, backgroundColor: C.gris, borderWidth: 1.5 }
+        ].filter(function (serie) { return serie.data !== prevAc || tAnt !== null; }) },
+        options: { interaction: { mode: 'index', intersect: false },
+          plugins: { legend: leyenda(), tooltip: { filter: function (c) { return c.datasetIndex >= 2 && c.parsed.y !== null; }, callbacks: {
+            title: function (it) { return 'Día ' + it[0].label; }, label: tipUsd } } },
+          scales: { x: ejeX(), y: ejeY(null, { beginAtZero: true }) } }
+      });
+      h += tarjeta('Cierre estimado de ' + nombreMes + ' ' + mesYM.slice(0, 4), corte, cuerpo, ' class="ht hp-cierre"');
     }
-    cuerpo += lienzo(G, 220, {
-      type: 'line',
-      data: { labels: etqM, datasets: [
-        { label: '_alto', data: b80hi, borderWidth: 0, pointRadius: 0, fill: false },
-        { label: 'Rango 80 %', data: b80lo, borderWidth: 0, pointRadius: 0, backgroundColor: alfa(C.azul, 0.14), fill: '-1' },
-        { label: 'Vendido', data: real, borderColor: C.azul, backgroundColor: C.azul },
-        { label: 'Proyección', data: proy, borderColor: C.azul, borderDash: [5, 4], backgroundColor: C.azul },
-        { label: MESES_L[+mesAnt.slice(5, 7) - 1] + ' (referencia)', data: prevAc, borderColor: C.gris, backgroundColor: C.gris, borderWidth: 1.5 }
-      ] },
-      options: { interaction: { mode: 'index', intersect: false },
-        plugins: { legend: leyenda(), tooltip: { filter: function (c) { return c.datasetIndex >= 2 && c.parsed.y !== null; }, callbacks: {
-          title: function (it) { return 'Día ' + it[0].label; }, label: tipUsd } } },
-        scales: { x: ejeX(), y: ejeY(null, { beginAtZero: true }) } }
-    });
-    h += tarjeta('Cierre estimado de ' + nombreMes, 'Lo vendido en el mes más el pronóstico de los días que faltan. El rango del 80 % es el más probable; el del 95 % es casi seguro.', cuerpo, ' class="ht hres"');
 
     /* 2. Pronóstico de 14 días */
     var ver = 42, a = Math.max(0, P.N - ver), etq = [], dReal = [], dFc = [], lo80 = [], hi80 = [], lo95 = [], hi95 = [];
@@ -3763,18 +4224,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       etq.push(fechaDM(fechaH(k))); dReal.push(null); dFc.push(q.valor); lo80.push(q.lo80); hi80.push(q.hi80); lo95.push(q.lo95); hi95.push(q.hi95);
     }
     var nReal = P.N - a;
-    var tabla = '<div class="hscroll"><table class="htab"><thead><tr><th>Día</th><th>Pronóstico</th><th>Rango 80 %</th><th>Rango 95 %</th></tr></thead><tbody>';
+    var tabla = '<div class="hscroll" role="region" aria-label="Pronóstico diario en dólares" tabindex="0"><table class="htab"><thead><tr><th>Día</th><th>Pronóstico</th><th>Rango 80 %</th><th>Rango 95 %</th></tr></thead><tbody>';
     for (k = 1; k <= 14; k++) {
       var z = fc[k - 1], fz = fechaH(k);
       tabla += '<tr><td>' + DSEM_C[Est.diaSemana(fz)] + ' ' + fechaDM(fz) + '</td><td><b>' + usd(z.valor) + '</b></td><td>' + rangoCorto(z.lo80, z.hi80) + '</td><td>' + rangoCorto(z.lo95, z.hi95) + '</td></tr>';
     }
     tabla += '</tbody></table></div>';
     var mult = hw.modelo === 'multiplicativo';
-    var expModelo = '<p class="hnota">Modelo elegido: <b>Holt-Winters ' + hw.modelo + '</b> (' + (mult ? 'el patrón semanal crece con la venta' : 'el patrón semanal suma montos fijos') + '), ' +
-      'con error típico de un día (RMSE) de ' + usd(hw.rmse) + (hw.rmseAditivo !== null && hw.rmseMultiplicativo !== null ? ' frente a ' + usd(mult ? hw.rmseAditivo : hw.rmseMultiplicativo) + ' del ' + (mult ? 'aditivo' : 'multiplicativo') : '') + '. ' +
-      'Parámetros: α = ' + num(hw.alfa, 2) + ' (peso de lo reciente en el nivel), β = ' + num(hw.beta, 2) + ' (tendencia), γ = ' + num(hw.gamma, 2) + ' (patrón semanal).' +
-      (esNum(hw.mape28) ? ' Prueba con los últimos 28 días (sin usarlos para ajustar): el pronóstico se desvió en promedio un <b>' + num(hw.mape28, 1) + ' %</b> de la venta real (MAPE).' : '') + '</p>';
-    h += tarjeta('Pronóstico de 14 días', 'Venta diaria esperada con su rango probable (80 %) y amplio (95 %); el rango se ensancha mientras más lejano es el día.',
+    var expModelo = '<div class="hnota"><p>Holt-Winters ' + esc(hw.modelo) + '. ' +
+      (mult ? 'La variación semanal se ajusta al volumen de ventas.' : 'La variación semanal suma o resta montos fijos.') + '</p>' +
+      '<p>Error diario del ajuste (RMSE) de ' + usd(hw.rmse) +
+      (esNum(hw.rmseAditivo) && esNum(hw.rmseMultiplicativo) ? ', frente a ' + usd(mult ? hw.rmseAditivo : hw.rmseMultiplicativo) +
+      ' del modelo ' + (mult ? 'aditivo' : 'multiplicativo') : '') + '.</p>' +
+      '<p>Pesos del modelo · Nivel (α) ' + num(hw.alfa, 2) + ' · Tendencia (β) ' + num(hw.beta, 2) +
+      ' · Patrón semanal (γ) ' + num(hw.gamma, 2) + '.</p>' +
+      (esNum(hw.mape28) ? '<p>Al reservar los últimos 28 días para una prueba, la desviación porcentual absoluta media (MAPE) fue del <b>' +
+        pct(hw.mape28) + '</b>.</p>' : '') + '</div>';
+    h += tarjeta('Pronóstico de 14 días', 'Del ' + fechaDMA(fechaH(1)) + ' al ' + fechaDMA(fechaH(14)) +
+      ' · USD con IVA. Las franjas muestran la incertidumbre de la venta diaria estimada al último cierre.',
       lienzo(G, 240, {
         type: 'line',
         data: { labels: etq, datasets: [
@@ -3791,13 +4258,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
             label: tipUsd,
             footer: function (it) { var j = it[0].dataIndex - nReal; if (j < 0) return ''; var z = fc[j]; return 'Rango 80 %: ' + usd(z.lo80) + ' a ' + usd(z.hi80) + '\nRango 95 %: ' + usd(z.lo95) + ' a ' + usd(z.hi95); } } } },
           scales: { x: ejeX(), y: ejeY(null, { beginAtZero: true }) } }
-      }) + expModelo + tabla);
+      }) + tabla + detalle('hpModelo', 'Modelo y precisión histórica', expModelo));
     } // fin de las secciones que necesitan el modelo
 
+    h += '<section aria-labelledby="hpDiagnostico"><h2 class="hp-diagnostico" id="hpDiagnostico">Diagnóstico del histórico</h2>';
     /* 3. Tendencia */
     var rl = M.rl, ts = M.ts;
     if (rl) {
-      var porMes = rl.pendiente * 30.4375 / M.media * 100;
+      var porMes = M.media > 0 ? rl.pendiente * 30.4375 / M.media * 100 : null;
       var etqT = [], dT = [], dL = [], dN = [];
       var c = M.cambio;
       for (i = 0; i < P.N; i++) {
@@ -3805,7 +4273,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
         dT.push(M.y[i]); dL.push(rl.intercepto + rl.pendiente * i);
         dN.push(c && c.hay && c.nivel ? c.nivel[i] : null);
       }
-      function pTxt(p) { return !esNum(p) ? '—' : p < 0.001 ? 'p < 0,001' : 'p = ' + num(p, 3); }
+      function pTxt(p) { return !esNum(p) ? '—' : p < 0.001 ? 'menor de 0,001' : num(p, 3); }
       var efectos = '';
       if (ts) {
         efectos = '<div class="hdias">' + ORDEN_SEM.map(function (d) {
@@ -3825,17 +4293,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
           plugins: { legend: leyenda(), tooltip: { callbacks: { title: function (it) { return fechaLarga(P.fechas[it[0].dataIndex]); }, label: function (x) { return x.parsed.y === null ? null : tipUsd(x); } } } },
           scales: { x: ejeX(), y: ejeY(null, { beginAtZero: true }) } }
       });
-      cuerpoT += '<div class="hlista">' +
-        '<div class="it"><div class="k">Pendiente<b>' + (rl.pendiente >= 0 ? '+' : '−') + usd(Math.abs(rl.pendiente)) + '/día</b></div><div class="x">La venta diaria sube en promedio ' + usd(Math.abs(rl.pendiente), true) + ' cada día (' + (porMes >= 0 ? '+' : '−') + num(Math.abs(porMes), 1) + ' % por mes). Intervalo del 95 %: ' + usd(rl.ic95[0], true) + ' a ' + usd(rl.ic95[1], true) + ' por día.</div></div>' +
-        '<div class="it"><div class="k">R²<b>' + num(rl.r2, 2) + '</b></div><div class="x">El ' + num(rl.r2 * 100) + ' % de los cambios de la venta diaria se explica solo por el paso del tiempo.</div></div>' +
-        '<div class="it"><div class="k">Valor p<b>' + pTxt(rl.p).replace('p ', '') + '</b></div><div class="x">Probabilidad de ver una tendencia así por azar si en realidad no la hubiera. Por debajo de 0,05 la tendencia es real.</div></div>';
+      var datosT = '<div class="hlista">' +
+        '<div class="it"><div class="k">Pendiente<b>' + usd(rl.pendiente, true) + '/día</b></div><div class="x">' +
+        'Intervalo del 95 % de ' + usd(rl.ic95[0], true) + ' a ' + usd(rl.ic95[1], true) + ' al día.' +
+        (esNum(porMes) ? ' Equivale a una variación mensual del ' + pct(porMes) + ' sobre el promedio.' : '') + '</div></div>' +
+        '<div class="it"><div class="k">R²<b>' + num(rl.r2, 2) + '</b></div><div class="x">La tendencia lineal explica el ' +
+        pct(rl.r2 * 100) + ' de la variación diaria.</div></div>' +
+        '<div class="it"><div class="k">Valor p<b>' + pTxt(rl.p) + '</b></div><div class="x">Un valor bajo aporta evidencia contra una pendiente nula. La tendencia puede cambiar.</div></div>';
       if (ts) {
-        cuerpoT += '<div class="it"><div class="k">Sin el efecto semanal<b>' + (ts.pendienteDia >= 0 ? '+' : '−') + usd(Math.abs(ts.pendienteDia)) + '/día</b></div><div class="x">Regresión múltiple que separa la tendencia del día de la semana. Intervalo del 95 %: ' +
-          usd(ts.ic95[0], true) + ' a ' + usd(ts.ic95[1], true) + '; R² = ' + num(ts.r2, 2) + ' (' + pTxt(ts.p) + ').</div></div>';
+        datosT += '<div class="it"><div class="k">Ajuste semanal<b>' + usd(ts.pendienteDia, true) +
+          '/día</b></div><div class="x">Sin el efecto del día de la semana, el intervalo del 95 % va de ' +
+          usd(ts.ic95[0], true) + ' a ' + usd(ts.ic95[1], true) + ' al día. R² de ' + num(ts.r2, 2) + ' y valor p de ' + pTxt(ts.p) + '.</div></div>';
       }
-      cuerpoT += '</div>';
-      if (ts) cuerpoT += '<p class="hsub">Efecto de cada día de la semana</p><p class="hexp">Cuánto vende cada día por encima o por debajo de un día promedio, ya descontada la tendencia, en miles de dólares.</p>' + efectos;
-      h += tarjeta('Tendencia', 'Recta que mejor resume la venta diaria a lo largo del tiempo (mínimos cuadrados).', cuerpoT);
+      datosT += '</div>';
+      if (ts) datosT += '<p class="hsub">Efecto de cada día de la semana</p><p class="hexp">Diferencia frente al promedio en miles de USD, una vez descontada la tendencia.</p>' + efectos;
+      var lectura = rl.pendiente === 0 ? 'La tendencia lineal es estable.' :
+        'La recta de tendencia indica una ' + (rl.pendiente > 0 ? 'subida' : 'bajada') + ' de ' + usd(Math.abs(rl.pendiente), true) + ' por día.';
+      h += tarjeta('Tendencia', lectura, cuerpoT + detalle('hpTendencia', 'Regresión y efecto semanal', datosT));
     }
 
     /* 4. Autocorrelación */
@@ -3843,7 +4317,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       var av = M.acf.valores, banda = M.acf.banda, r7 = av[6], r1 = av[0];
       var etqA = av.map(function (x, j) { return String(j + 1); });
       h += tarjeta('Autocorrelación', esNum(r7) && r7 > banda ?
-        'La venta de un día se parece a la de hace 7 días (r = ' + num(r7, 2) + '): el patrón semanal se repite.' :
+        'La venta se parece a la de siete días antes. La correlación semanal es de ' + num(r7, 2) + '.' :
         'Qué tanto se parece la venta de un día a la de días anteriores.',
         lienzo(G, 200, {
           type: 'bar',
@@ -3857,7 +4331,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
               title: function (it) { var l = +it[0].label; return 'Hace ' + l + (l === 1 ? ' día' : ' días'); },
               label: function (c) { return ' r = ' + num(c.parsed.y, 2); } } } },
             scales: { x: ejeX({ title: { display: true, text: 'Días de diferencia', color: C.sec, font: { size: 11 } } }), y: ejeY(function (v) { return num(v, 1); }, { min: -1, max: 1 }) } }
-        }) + '<p class="hnota">Las barras fuera de las líneas punteadas (±' + num(banda, 2) + ') indican un parecido que no es casualidad. Ayer y hoy: r = ' + num(r1, 2) + '.</p>');
+        }) + detalle('hpCorrelacion', 'Cómo leer la autocorrelación', '<p class="hnota">Las barras fuera de las líneas punteadas (±' +
+          num(banda, 2) + ') sugieren una relación entre días. La correlación de dos días consecutivos es de ' + (esNum(r1) ? num(r1, 2) : '—') + '.</p>'));
     }
 
     /* 5. Días atípicos */
@@ -3866,7 +4341,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       ult.map(function (x) {
         return '<tr><td>' + DSEM_C[Est.diaSemana(x.fecha)] + ' ' + fechaDM(x.fecha) + '/' + x.fecha.slice(2, 4) + '</td><td>' + usd(x.valor) + '</td><td>' + usd(x.esperado) + '</td><td class="' + (x.dif >= 0 ? 'mas' : 'menos') + '">' + textoVar(x.dif, x.difPct) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="hvacio">No se encontraron días atípicos.</p>';
-    h += tarjeta('Días atípicos', 'Los 10 más recientes. Esperado: el promedio del momento ajustado por el día de la semana. Es atípico si se aparta más de 3,5 veces la variación típica (puntaje robusto). Los días de quincena y fin de mes suelen aparecer aquí por el pago de nómina.', tAt);
+    h += tarjeta('Días atípicos', 'Últimos 10 días que se alejaron más de 3,5 desviaciones robustas del promedio ajustado por día de la semana.', tAt);
 
     /* 6. Cambio de nivel */
     var cm = M.cambio, txtC;
@@ -3874,18 +4349,217 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       var vc = Est.variacion(cm.nivelDespues, cm.nivelAntes);
       txtC = '<p class="hexp" style="color:' + C.tinta + ';font-size:14px;margin-top:10px">Desde el <b>' + fechaDMA(cm.fecha) + '</b> la venta diaria media pasó de <b>' + usd(cm.nivelAntes) + '</b> a <b>' + usd(cm.nivelDespues) + '</b> ' +
         '<span class="hchip ' + (vc.dif >= 0 ? 'mas' : 'menos') + '">' + textoVar(vc.dif, vc.pct) + '</span></p>' +
-        '<p class="hnota">Montos de un día promedio, sin el efecto del día de la semana, justo antes y justo después del salto; el crecimiento gradual de fondo se descuenta aparte. ' +
-        'Probabilidad de ver un salto así por azar: ' + (cm.p <= 0.0034 ? 'menos de 0,4 %' : num(cm.p * 100, 1) + ' %') + ' (se repite la búsqueda 299 veces con la serie barajada por bloques de días, porque elegir el día del mayor salto exagera cualquier prueba común). ' +
-        'Solo se informa si esa probabilidad es menor de 1 % y el salto supera el 5 %. En la gráfica de tendencia aparece como «Nivel con el cambio».</p>';
-    } else txtC = '<p class="hexp" style="margin-top:10px">No se detecta un cambio de nivel claro en la venta diaria media.</p>';
-    h += tarjeta('Cambio de nivel', 'Busca el día en que la venta media dio un salto, aparte del crecimiento gradual, y comprueba que no sea casualidad.', txtC);
+        detalle('hpCambio', 'Cómo se detectó el cambio', '<p class="hnota">Se descontaron la tendencia y el patrón semanal. La prueba con 299 reordenaciones por bloques dio un valor p ' +
+          (cm.p <= 0.0034 ? 'menor de 0,004' : 'de ' + num(cm.p, 3)) +
+          '. Se muestran cambios mayores al 5 % con un valor p inferior a 0,01. La gráfica de tendencia señala el nivel antes y después.</p>');
+    } else txtC = '<p class="hexp" style="margin-top:10px">No se detectó un cambio claro en el promedio de venta diaria.</p>';
+    h += tarjeta('Cambio de nivel', '', txtC);
 
     /* 7. Nota de métodos */
-    h += tarjeta('Sobre los métodos', '', '<div class="hnota"><p>Los pronósticos usan la venta diaria total con IVA de todo el histórico (' + num(P.N) + ' días); los días sin ventas se tratan como datos faltantes.</p>' +
-      '<p>Los rangos suponen que los errores son aproximadamente normales. El rango del cierre del mes tiene en cuenta que, si el pronóstico se desvía un día, suele desviarse igual los días siguientes. En la práctica pueden quedarse cortos ante feriados o hechos imprevistos.</p>' +
-      '<p>Con pocos meses de historia los pronósticos y la tendencia son orientativos. El índice estacional, la autocorrelación y los atípicos mejoran a medida que se acumulan datos.</p></div>');
+    h += detalle('hpMetodos', 'Datos y límites del pronóstico', '<div class="hnota"><p>El modelo usa ventas diarias con IVA del ' +
+      fechaDMA(P.f0) + ' al ' + fechaDMA(P.f1) + ' (' + num(P.N) + ' días de calendario). Para el ajuste se omiten los días sin ventas.</p>' +
+      '<p>Los rangos suponen errores aproximadamente normales. El cálculo mensual tiene en cuenta que los errores de días consecutivos pueden estar relacionados.</p>' +
+      '<p>Los feriados, los cambios imprevistos o un historial breve pueden reducir la precisión.</p></div>') + '</section>';
     return h;
   }
+
+  // La guía comparte el motor de fórmulas con las tarjetas. Solo monta los cálculos del tema abierto.
+  (function iniciarGuia() {
+    const modal = diaElemento('guia'), temas = diaElemento('guiaTema'), buscar = diaElemento('guiaBuscar');
+    const contenido = diaElemento('guiaContenido');
+    const nombres = {hoy:'Hoy', horas:'Por hora', utilidad:'Utilidad y margen', historico:'Histórico',
+      sucursales:'Sucursales', pronostico:'Pronóstico', analisis:'Análisis', metodos:'Estadística'};
+    const ecuacion = tex => ({tex});
+    const fichas = [
+      ['hoy','¿Cuánto llevamos vendido?',
+        'El importe principal corresponde a las ventas propias en USD con IVA al último corte de Plade. El acumulado del mes ya incluye lo vendido hoy. La fecha y las horas corresponden a Venezuela.',
+        'Usa las flechas o el calendario para consultar cierres anteriores. Un cero indica que existe un registro. Un guion indica que falta información o que el cálculo no está definido.'],
+      ['hoy','Comparación a la misma hora',
+        'Compara el avance de hoy con el mismo día de la semana pasada hasta la hora indicada. El subíndice 1 indica el corte actual y el 0, la referencia. Para el porcentaje se requiere una referencia distinta de cero.',
+        ecuacion('\\Delta V=V_1-V_0'), ecuacion('g=100\\,\\frac{V_1-V_0}{|V_0|}'),
+        'La nota bajo la venta indica si se usaron minutos del libro de ventas, horas completas con una fracción estimada o cortes guardados. La cifra de cierre de la semana pasada abarca el día entero.'],
+      ['hoy','Tickets, unidades y precio promedio',
+        'V representa las ventas en USD, T los tickets y U las unidades. Un ticket corresponde a una transacción. Una persona puede generar varios tickets.',
+        ecuacion('P=\\frac{V}{T}'), ecuacion('\\text{Unidades por ticket}=\\frac{U}{T}'), ecuacion('\\text{Precio por unidad}=\\frac{V}{U}'),
+        'El ticket promedio P usa los totales del período. Así, cada transacción tiene el mismo peso. El precio por unidad también depende de la mezcla de productos.'],
+
+      ['horas','Cómo sumar horas y sucursales',
+        'Elige una fecha, todas las sucursales o una sola, y las horas que te interesan. Cada intervalo cubre desde el minuto 00 hasta el 59. La hora en curso es parcial hasta el último corte.',
+        ecuacion('V_H=\\sum_{h\\in H} V_h'), ecuacion('T_H=\\sum_{h\\in H} T_h,\\qquad U_H=\\sum_{h\\in H} U_h'),
+        'H contiene las horas elegidas con registro. Revisa cuántas respondieron antes de comparar turnos. Si alguna fila recibida carece de una métrica, su total queda en blanco.'],
+      ['horas','Qué incluye el importe horario',
+        'Plade entrega juntas las ventas propias al menor y al mayor. El total horario conserva ese alcance. El nombre «ventas netas» se refiere a ventas y no permite conocer por sí solo la ganancia después de gastos.'],
+
+      ['utilidad','Utilidad bruta y margen bruto',
+        'La venta sin IVA V y el costo C de los productos vendidos deben corresponder al mismo corte. La utilidad bruta B es lo que queda para cubrir los demás gastos. El margen indica qué parte de cada 100 USD vendidos queda en esa etapa.',
+        ecuacion('B=V-C'), ecuacion('m_B=100\\,\\frac{B}{V}'),
+        'Un costo faltante impide calcular la utilidad bruta de forma completa. Las compras de inventario del período pueden incluir mercancía que aún no se ha vendido.'],
+      ['utilidad','Utilidad neta y margen neto',
+        'Del resultado bruto se descuentan los gastos operativos, los financieros y el impuesto a la renta. Otros resultados O suma ingresos adicionales y resta gastos que aún no estén incluidos.',
+        ecuacion('N=B-G_{\\mathrm{op}}-G_{\\mathrm{fin}}-I+O'), ecuacion('m_N=100\\,\\frac{N}{V}'),
+        'Un resultado negativo representa una pérdida. Si la venta es cero puede haber una pérdida por gastos, pero el margen queda sin definir. Si faltan gastos o impuestos, la utilidad bruta por sí sola no determina la neta.'],
+      ['utilidad','Reporte, cálculo y estimación',
+        'El reporte contable aporta el resultado del día. El cálculo manual reconstruye el mismo resultado por conceptos. Si las ventas cambian o las fuentes difieren, revisa las fechas y los importes antes de usar la cifra.',
+        'Una estimación aplica el porcentaje elegido a la venta sin IVA. Se presenta por separado y queda fuera del resultado contable.',
+        ecuacion('\\widehat N=V\\,\\frac{m_{\\mathrm{estimado}}}{100}')],
+      ['utilidad','Cómo se obtiene el margen de un período',
+        'Para calcular la ganancia acumulada se necesitan resultados de todos los días del intervalo. El margen usa las sumas del período. Así, un día con pocas ventas pesa menos que un día de alto volumen.',
+        ecuacion('N_{\\mathrm{total}}=\\sum_d N_d'), ecuacion('m_{\\mathrm{total}}=100\\,\\frac{\\sum_d N_d}{\\sum_d V_d}')],
+
+      ['historico','Períodos, meses y comparación anual',
+        'Las ventanas del histórico terminan en el último cierre cargado. La referencia anterior abarca la misma cantidad de días. La comparación anual desplaza 364 días para alinear los días de la semana. La opción de 12 meses usa 52 semanas.',
+        'En estas referencias se admite al menos un 90 % de días con datos. Un acumulado parcial puede subestimar la venta. «Todo» abarca el histórico disponible. La tabla mensual usa meses del calendario y compara el mes en curso con los mismos días del año anterior.'],
+      ['historico','Promedio, mediana y medias móviles',
+        'El promedio diario usa los n días con ventas positivas. La mediana es el valor central de los importes ordenados y resiste mejor los días extremos. El mejor y el peor día se eligen entre los días con ventas.',
+        ecuacion('\\bar V=\\frac{1}{n}\\sum_{i=1}^{n}V_i'),
+        'Las medias móviles suavizan altibajos. Cada punto usa una ventana de 7 o 28 días que termina en esa fecha. Se requieren al menos 5 o 20 observaciones, respectivamente.',
+        ecuacion('M_t=\\frac{\\sum_{i\\in W_t} V_i}{|W_t|}')],
+      ['historico','Convenio y farmacia',
+        'La parte naranja C identifica el convenio. La azul F recoge las ventas restantes. El reparto por convenio es independiente del canal al menor o al mayor.',
+        ecuacion('F=V-C'), ecuacion('p_C=100\\,\\frac{C}{V}'),
+        'La línea de siete días divide el convenio acumulado entre las ventas acumuladas de esos días. Para el histórico sin IVA se estima el reparto de cada día con la proporción entre ventas sin IVA y con IVA. Los períodos que incluyen hoy aún pueden cambiar.'],
+      ['historico','Perfil semanal y calendario',
+        'Compara los promedios de los lunes, martes y demás días con ventas. Un índice de 120 significa que el día supera en 20 % el promedio de los promedios semanales. La barra vertical cubre la mitad central de los importes.',
+        ecuacion('I_d=100\\,\\frac{\\bar V_d}{\\operatorname{media}_j(\\bar V_j)}'),
+        'Toca una casilla del calendario para consultar la venta de esa fecha.'],
+      ['historico','Descomposición logarítmica del cambio',
+        'El histórico reparte el cambio en ventas entre la cantidad de tickets T y su importe promedio P. Los subíndices 0 y 1 indican el período anterior y el actual. La media logarítmica L reparte el efecto conjunto de ambos cambios.',
+        ecuacion('L=\\frac{V_1-V_0}{\\ln(V_1/V_0)}'), ecuacion('E_T=L\\ln\\frac{T_1}{T_0},\\qquad E_P=L\\ln\\frac{P_1}{P_0}'),
+        'Si las ventas coinciden se usa ese mismo importe como L. Si falta una base positiva se emplea el ticket promedio anterior, o el disponible, para el efecto de cantidad. El resto corresponde al importe. En Análisis se utiliza siempre el reparto secuencial.'],
+
+      ['sucursales','Cómo leer la tabla y el detalle',
+        'Ordena tocando un encabezado. Abre una sucursal para revisar sus ventas diarias, medias móviles, perfil semanal y atípicos. La participación compara sus ventas con el total de la red.',
+        ecuacion('p_i=100\\,\\frac{V_i}{\\sum_j V_j}'),
+        'La tendencia expresa la pendiente diaria b como porcentaje de la media. Requiere al menos siete días con ventas. El CV indica estabilidad. En la vista sin IVA se estima la venta de cada sucursal aplicando la proporción diaria de la red.',
+        ecuacion('\\mathrm{Tendencia}=100\\,\\frac{b}{\\bar V}')],
+      ['sucursales','Mismas tiendas y nuevas sucursales',
+        '«Mismas tiendas» incluye sucursales con ventas en ambos períodos y registros desde el inicio del anterior. El total de la empresa también recoge las sucursales que aparecen después o dejan de vender. La primera aparición en los datos puede diferir de la apertura real.',
+        ecuacion('\\Delta V_{\\mathrm{mismas}}=\\sum_{i\\in M}(V_{i,1}-V_{i,0})')],
+      ['sucursales','Pareto y concentración HHI',
+        'Pareto ordena las sucursales por ventas y cuenta cuántas hacen falta para alcanzar el 80 % del total. El HHI suma los cuadrados de sus participaciones porcentuales y aumenta cuando unas pocas concentran gran parte de las ventas.',
+        ecuacion('\\mathrm{HHI}=\\sum_i p_i^2'), ecuacion('n_{\\mathrm{equivalente}}=\\frac{10\\,000}{\\mathrm{HHI}}'),
+        'El número equivalente indica cuántas sucursales del mismo tamaño producirían esa concentración. La página clasifica el HHI como bajo por debajo de 1.500, moderado hasta 2.499 y alto desde 2.500.'],
+      ['sucursales','Correlación entre sucursales',
+        'Toca un cuadro de la matriz para comparar dos sucursales con al menos diez días de ventas en común. El azul señala que tienden a moverse juntas. El naranja indica cambios en sentidos opuestos. Un patrón semanal compartido puede influir en ambas. Consulta «Estadística» para ver la fórmula de Pearson.'],
+
+      ['pronostico','Cierre estimado del mes',
+        'Se suma lo vendido en el mes, incluido hoy, al importe que se espera vender en los días restantes. Para hoy solo se suma lo que le falta al pronóstico diario después del último corte. Si ya se superó lo previsto, el saldo esperado de hoy queda en cero.',
+        ecuacion('R=\\max(0,\\widehat V_{\\mathrm{hoy}}-V_{\\mathrm{hoy}})'),
+        ecuacion('\\widehat V_{\\mathrm{mes}}=V_{\\mathrm{acumulado}}+R+\\sum_{d>\\mathrm{hoy}}\\widehat V_d'),
+        'El cierre estimado puede variar con cada actualización. Las comparaciones mensuales de esta tarjeta usan el mes anterior completo y el mismo mes del año anterior.'],
+      ['pronostico','Pronóstico de 14 días y Holt-Winters',
+        'Usa el histórico con IVA y trata los días sin ventas como observaciones faltantes. Se requieren al menos 30 días de historia. La previsión a h días combina el nivel reciente L, la tendencia diaria b y el patrón semanal S.',
+        ecuacion('\\widehat V_{t+h}=L_t+h b_t+S_d'),
+        'En el modelo aditivo el día de la semana suma un importe. En el multiplicativo aplica un factor al nivel proyectado.',
+        ecuacion('\\widehat V_{t+h}=(L_t+h b_t)S_d'),
+        'Los parámetros alfa, beta y gamma regulan cuánto influyen los datos recientes en el nivel, la tendencia y el patrón semanal. Se escoge la variante con menor error de ajuste RMSE.'],
+      ['pronostico','Rangos del 80 % y del 95 %',
+        'Las bandas describen la incertidumbre del modelo. La del 95 % es más amplia. Los límites parten del pronóstico y de la desviación estimada del error a ese horizonte. Los importes diarios se limitan a cero por abajo.',
+        ecuacion('\\widehat V_h\\pm z\\,\\sigma_h'),
+        ecuacion('z_{80\\%}\\approx1{,}282,\\qquad z_{95\\%}\\approx1{,}960'),
+        'El cierre mensual considera cómo se relacionan los errores de días consecutivos. El modelo supone errores aproximadamente normales. Un feriado o una interrupción puede situar las ventas fuera de las bandas.'],
+      ['pronostico','Error en USD y en porcentaje',
+        'El RMSE resume el tamaño de los errores diarios de un paso en USD. Los errores grandes pesan más. Entre dos variantes evaluadas con las mismas ventas, se prefiere el menor.',
+        ecuacion('\\mathrm{RMSE}=\\sqrt{\\frac{1}{n}\\sum_t(V_t-\\widehat V_t)^2}'),
+        'El MAPE mide el error porcentual absoluto medio. Cuando hay suficiente historia, se reservan los últimos 28 días para validar y se usan sus observaciones con ventas positivas.',
+        ecuacion('\\mathrm{MAPE}=\\frac{100}{n}\\sum_t\\frac{|V_t-\\widehat V_t|}{V_t}')],
+      ['pronostico','Tendencia, R² y valor p',
+        'La recta de mínimos cuadrados resume las ventas en función del tiempo. La pendiente b mide el cambio medio en USD por día. La versión ajustada separa también el efecto de cada día de la semana.',
+        ecuacion('\\widehat V_t=a+bt'), ecuacion('g_{\\mathrm{mes}}=100\\,\\frac{30{,}4375\\,b}{\\bar V}'),
+        'R² indica la fracción de variación que recoge el ajuste. El intervalo del 95 % muestra la incertidumbre de la pendiente. Un valor p pequeño aporta evidencia contra una pendiente nula bajo los supuestos del modelo. No garantiza que la tendencia continúe.',
+        ecuacion('R^2=1-\\frac{\\sum_t(V_t-\\widehat V_t)^2}{\\sum_t(V_t-\\bar V)^2}')],
+      ['pronostico','Autocorrelación y cambio de nivel',
+        'La autocorrelación mide el parecido entre la serie y ella misma desplazada k observaciones con ventas. Un pico en 7 puede indicar repetición semanal. Las líneas punteadas sirven de referencia aproximada.',
+        ecuacion('r_k=\\frac{\\sum_t(V_t-\\bar V)(V_{t+k}-\\bar V)}{\\sum_t(V_t-\\bar V)^2}'), ecuacion('\\pm\\frac{1{,}96}{\\sqrt n}'),
+        'El cambio de nivel busca un salto después de descontar el patrón semanal y una tendencia cuadrática. Exige 21 observaciones a cada lado. Se repite la búsqueda con 299 muestras por bloques. Si B de ellas igualan o superan el resultado, se estima el valor p así.',
+        ecuacion('p=\\frac{1+B}{300}'),
+        'Se muestra el salto cuando el valor p es inferior al 1 % y el cambio absoluto alcanza al menos el 5 % del nivel anterior.'],
+
+      ['analisis','Qué períodos se comparan',
+        'Selecciona 7, 30 o 90 días cerrados y elige la última fecha. La referencia son los días inmediatamente anteriores de igual duración. Por defecto termina ayer en Venezuela. Ambas ventanas requieren todos los cierres, incluidos los días registrados en cero.',
+        'Los importes usan ventas propias con IVA. El subíndice 1 indica el período elegido y el 0, el anterior. El cambio porcentual requiere una base positiva.',
+        ecuacion('\\Delta V=V_1-V_0'), ecuacion('g=100\\,\\frac{\\Delta V}{V_0}')],
+      ['analisis','Cantidad de tickets e importe por ticket',
+        'Primero se calcula cuánto habría cambiado la venta al variar los tickets T y mantener el ticket promedio P del período anterior.',
+        ecuacion('P_j=\\frac{V_j}{T_j}'), ecuacion('E_T=(T_1-T_0)P_0'),
+        'Luego se mide el efecto del cambio del ticket promedio sobre la cantidad actual. Este segundo efecto absorbe cualquier diferencia de redondeo en centavos.',
+        ecuacion('E_P=T_1(P_1-P_0)'), ecuacion('\\Delta V=E_T+E_P'),
+        'Los dos efectos pueden tener signos opuestos. Por ejemplo, más transacciones pueden compensar una caída del gasto por compra. El reparto logarítmico de Histórico distribuye el cambio conjunto de otra manera.'],
+      ['analisis','Aportes por sucursal en USD',
+        'Cada barra muestra la diferencia entre las ventas de una sucursal en ambos períodos. Las barras a la derecha suman al crecimiento y las de la izquierda lo reducen. Se ordenan por el tamaño del cambio, cualquiera sea su signo.',
+        ecuacion('A_i=V_{i,1}-V_{i,0}'),
+        'Si el desglose diario no coincide con el total de Plade más allá del redondeo, el tablero omite el reparto.'],
+
+      ['metodos','Desviación estándar y coeficiente de variación',
+        'La desviación estándar muestral s expresa cuánto varía una venta diaria alrededor del promedio, en USD. Se necesitan al menos dos observaciones.',
+        ecuacion('s=\\sqrt{\\frac{\\sum_i(V_i-\\bar V)^2}{n-1}}'),
+        'El coeficiente de variación CV expresa la dispersión en relación con la media. Un CV menor indica ventas más estables para su tamaño.',
+        ecuacion('\\mathrm{CV}=100\\,\\frac{s}{\\bar V}')],
+      ['metodos','Distribución, percentiles y valores extremos',
+        'El histograma cuenta los días en cada tramo de ventas. El percentil P90 es el nivel por debajo del que cae aproximadamente el 90 % de los días. P50 es la mediana. Entre P25 y P75 está la mitad central.',
+        ecuacion('\\mathrm{IQR}=P_{75}-P_{25}'), ecuacion('w=\\frac{2\\,\\mathrm{IQR}}{\\sqrt[3]{n}}'),
+        'La regla de Freedman–Diaconis propone el ancho w. Si los importes varían, el tablero usa entre 5 y 30 tramos. La asimetría positiva indica una cola hacia importes altos. Un exceso de curtosis elevado señala mayor peso de los extremos.'],
+      ['metodos','Relación tráfico-venta y correlación de Pearson',
+        'Cada punto del gráfico representa una fecha, con tickets en el eje horizontal y ventas en el vertical. La recta resume la relación. El coeficiente r compara dos series X e Y en los días en que ambas tienen datos.',
+        ecuacion('r=\\frac{\\sum_i(x_i-\\bar x)(y_i-\\bar y)}{\\sqrt{\\sum_i(x_i-\\bar x)^2\\sum_i(y_i-\\bar y)^2}}'),
+        'Cerca de 1 se mueven juntas, cerca de −1 en direcciones contrarias y cerca de cero hay poca relación lineal. La correlación por sí sola no determina la causa.'],
+      ['metodos','Días atípicos y puntos rojos',
+        'Se compara cada venta con la esperada para su día de la semana. El nivel local usa una ventana centrada de 28 días si hay al menos 84 observaciones y de 7 en series más cortas. Se requieren al menos 14 ventas diarias para iniciar el análisis.',
+        ecuacion('e_t=V_t-\\widehat V_t,\\qquad m=\\operatorname{mediana}(e)'),
+        ecuacion('\\mathrm{MAD}=\\operatorname{mediana}(|e_t-m|)'),
+        ecuacion('z_t=0{,}6745\\,\\frac{e_t-m}{\\mathrm{MAD}}'),
+        'Se marca un día si la magnitud de su puntaje robusto supera 3,5. Revisa si hubo una quincena, una operación especial o un dato incompleto antes de atribuir una causa.']
+    ];
+
+    const normalizar = texto => texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    temas.add(new Option('Todos los temas',''));
+    Object.keys(nombres).forEach(id => temas.add(new Option(nombres[id],id)));
+    function listar() {
+      const consulta = normalizar(buscar.value.trim());
+      const palabras = consulta.split(/\s+/);
+      contenido.replaceChildren();
+      let previo;
+      for (const [tema,titulo,...partes] of fichas) {
+        if (temas.value && temas.value !== tema) continue;
+        const texto = normalizar([nombres[tema],titulo,...partes.filter(p => typeof p === 'string')].join(' '));
+        if (!palabras.every(p => texto.includes(p))) continue;
+        if (tema !== previo) {
+          const encabezado = document.createElement('h3');
+          encabezado.textContent = nombres[tema];
+          contenido.append(encabezado);
+        }
+        const ficha = document.createElement('details'), resumen = document.createElement('summary');
+        resumen.textContent = titulo;
+        ficha.append(resumen);
+        ficha.ontoggle = () => {
+          if (!ficha.open || ficha.childElementCount > 1) return;
+          for (const parte of partes) {
+            if (typeof parte === 'string') {
+              const texto = document.createElement('p');
+              texto.textContent = parte;
+              ficha.append(texto);
+            } else {
+              ficha.insertAdjacentHTML('beforeend','<div class="guiaMath">' + formula(parte.tex) + '</div>');
+            }
+          }
+        };
+        ficha.open = !previo && !consulta && !!temas.value;
+        contenido.append(ficha);
+        previo = tema;
+      }
+      if (!previo) contenido.textContent = 'Sin resultados. Prueba con «ventas», «margen» o «pronóstico».';
+      contenido.scrollTop = 0;
+    }
+    temas.onchange = () => { buscar.value = ''; listar(); };
+    buscar.oninput = () => { temas.value = ''; listar(); };
+    diaElemento('abrirGuia').onclick = () => {
+      temas.value = S.tab === 'hoy' && S.detalleDia === 'horas' ? 'horas' : S.tab;
+      buscar.value = '';
+      listar();
+      modal.showModal();
+    };
+    diaElemento('cerrarGuia').onclick = () => modal.close();
+  })();
 
   /* ============================== arranque ============================== */
   window.Hist = { estado: S, mostrar: mostrar, dibujar: dibujar };
