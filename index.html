@@ -34,6 +34,9 @@
   .ff-form button,.ff-sesion button {background:#fff;font:inherit;color:var(--azul);border:0;cursor:pointer;padding:7px;border-radius:8px;font-weight:600}
   .ff-form button[type=submit] {background:var(--azul);color:white;padding:11px 15px}
   #ffVerifica input {font:700 24px/1.3 ui-monospace,monospace;text-align:center;letter-spacing:.13em;color:#173b90;background:#f2f6ff}
+  #ffLogin input[aria-invalid=true] {border-color:#b52632;background:#fff7f7}
+  #ffAviso[data-error] {color:#991b1b;background:#fff1f2;border-radius:8px;padding:10px 12px}
+  #ffLogin #ffTengo.espera {padding:10px 12px;background:#edf3ff}
   #ffPegar {margin-bottom:8px;padding:8px 0}
   .ff-form button:disabled {opacity:.55;cursor:progress}
   .ff-sesion {display:flex;align-items:center;gap:6px;font-size:12px;margin:0 0 12px;flex-wrap:wrap}
@@ -147,7 +150,14 @@
   .analisis { font-variant-numeric:tabular-nums; }
   .analisis .hctl2 { flex-wrap:wrap; }
   .analisis input { border:1px solid #bec7dc; border-radius:9px; background:#fff; color:var(--tinta); font:inherit; font-size:14px; padding:7px; }
-  .analisis .hseg button { padding:10px 0; }
+  .analisis .hseg {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+  .analisis .hseg button {padding:10px 2px;min-height:40px;font-variant-numeric:tabular-nums}
+  .analisis .hseg .a-personal {grid-column:1/-1;border-top:1px solid #e6ecf5}
+  .analisis .a-fechas {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;align-items:end;margin:12px 0}
+  .analisis .a-fechas label {display:grid;gap:4px;min-width:0;color:#50596f;font-size:13px}
+  .analisis .a-fechas input {display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+  .analisis .a-aviso {background:#fff6e3;border-radius:10px;color:#774207;padding:12px;font-size:14px}
+  @media(max-width:365px){.analisis .hseg button {font-size:12px}}
   .analisis .hcomp { flex-wrap:wrap; gap:4px 12px; color:var(--tinta); }
   .analisis .hgrande { font-size:clamp(23px,6.6vw,32px); overflow-wrap:anywhere; }
   .analisis .hk .s,.analisis .hk .v { white-space:normal; overflow-wrap:anywhere; }
@@ -392,14 +402,14 @@
   <form class="ff-form" id="ffLogin">
     <div class="ff-marca">FundaFarmacia</div>
     <h1>Facturación</h1>
-    <p>Recibirás un enlace para entrar y un código de ocho dígitos. Tienes 10 minutos para usar una de las dos opciones.</p>
-    <label>Correo electrónico<input name="correo" type="email" required autocomplete="email" maxlength="254"></label>
+    <p>Te enviaremos un enlace para entrar y un código alternativo. Ambos vencen en 10 minutos.</p>
+    <label>Correo electrónico<input name="correo" type="email" required autocomplete="email" maxlength="254" aria-describedby="ffAviso"></label>
     <label hidden id="ffVerifica">Código de 8 dígitos<input name="codigo" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code"></label>
     <button type="button" id="ffPegar" hidden>Pegar código</button>
     <button type="submit">Solicitar código</button>
     <button type="button" id="ffTengo">Ya tengo un código</button>
     <button type="button" id="ffVolver" hidden>Cambiar correo o reenviar</button>
-    <p id="ffAviso" role="status"></p>
+    <p id="ffAviso" role="status" aria-live="polite"></p>
   </form>
   <div id="ffAbriendo" class="ff-form" role="status" hidden>
     <div class="ff-marca">FundaFarmacia</div>
@@ -755,20 +765,30 @@ var facturacionHoraria = (function () {
     a.style.display = 'block';
   }
 
-  // Solo se envían sesiones en el cuerpo de POST. Una clave en la URL nunca abre el tablero.
+  // Solo el servidor concede la sesión. El fragmento de acceso se retira antes del canje por POST.
   const acceso = (function() {
     const el = id => document.getElementById(id), login = el('ffLogin'), panel = el('ffPanel');
     const nombre = 'ff.acceso.v1', prueba = !!window.DATOS_PRUEBA && location.protocol === 'file:';
     let sesion = null, saliendo = false;
-    let entrada = /^#entrar=([a-f0-9]{64})$/.exec(location.hash);
+    function guardarSesion(datos) {
+      const {token,hasta,correo,admin} = datos;
+      const cuenta = {token,hasta,correo,admin};
+      sessionStorage.setItem(nombre,JSON.stringify(cuenta));
+      return cuenta;
+    }
+    let fragmento = location.hash;
+    try { fragmento = decodeURIComponent(fragmento); } catch (_) {}
+    let entrada = /^#entrar=([a-f0-9]{64})$/.exec(fragmento);
+    const incompleto = !entrada && (new URLSearchParams(location.search).has('acceso') || fragmento.startsWith('#entrar'));
+    fragmento = '';
     const anterior = location.hash.startsWith('#copiar=');
     try {
       const datos = JSON.parse(sessionStorage.getItem(nombre));
-      if (datos && datos.hasta > Date.now() && datos.token) sesion = datos;
+      if (datos && datos.hasta > Date.now() && datos.token) sesion = guardarSesion(datos);
       else sessionStorage.removeItem(nombre);
     } catch (e) {}
     if (location.hash || location.search) history.replaceState(null,'',location.pathname);
-    if (prueba) sesion = {token:'prueba',admin:false,local:'prueba',hasta:Date.now()+3600000};
+    if (prueba) sesion = {token:'prueba',admin:false,hasta:Date.now()+3600000};
     function salir() {
       if (saliendo) return;
       saliendo = true;
@@ -788,11 +808,100 @@ var facturacionHoraria = (function () {
     }
     const correo = login.elements.correo, codigo = login.elements.codigo;
     const aviso = el('ffAviso'), solicitar = login.querySelector('button[type=submit]');
-    let revision = 0;
-    function abrir(datos) {
-      sessionStorage.setItem(nombre,JSON.stringify(datos));
+    let revision = 0, receptor = null, caducidad, recibiendo = false;
+    const abriendo = el('ffAbriendo');
+    function errorAcceso(texto, direccion) {
+      aviso.textContent = texto;
+      aviso.dataset.error = '1';
+      if (direccion) {
+        correo.setAttribute('aria-invalid','true');
+        correo.focus();
+      }
+    }
+    function limpiarAviso() {
+      delete aviso.dataset.error;
+      correo.removeAttribute('aria-invalid');
+      aviso.textContent = '';
+    }
+    correo.addEventListener('input',limpiarAviso);
+    function cerrarReceptor() {
+      clearTimeout(caducidad);
+      if (receptor) receptor.close();
+      receptor = null;
+    }
+    window.addEventListener('pagehide',cerrarReceptor);
+    function abrir(datos, puente) {
+      guardarSesion(datos);
       codigo.value = '';
+      if (puente) {
+        try { puente.postMessage('abierto'); window.focus(); } catch (_) {}
+      }
+      cerrarReceptor();
       location.replace(location.pathname);
+    }
+    async function sello(clave) {
+      const bytes = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clave));
+      return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }
+    function esperarEnlace(r) {
+      cerrarReceptor();
+      if (!window.BroadcastChannel || !window.crypto?.subtle || !/^[\w-]{43}$/.test(r.canal || '')) return;
+      const direccion = correo.value.trim().toLowerCase();
+      try {
+        // Un canal por solicitud, nunca uno global para todas las cuentas.
+        const puente = receptor = new BroadcastChannel('ff-entrada-' + r.canal);
+        caducidad = setTimeout(cerrarReceptor,600000);
+        puente.onmessage = async evento => {
+          if (receptor !== puente || recibiendo || solicitar.disabled || correo.value.trim().toLowerCase() !== direccion) return;
+          if (evento.data === 'disponible') { puente.postMessage('aquí'); return; }
+          const clave = evento.data?.enlace;
+          if (typeof clave !== 'string' || !/^[a-f0-9]{64}$/.test(clave)) return;
+          if (await sello(clave) !== r.canal || receptor !== puente || recibiendo || solicitar.disabled) return;
+          recibiendo = true;
+          puente.postMessage('recibido');
+          login.hidden = true;
+          abriendo.hidden = false;
+          const control = new AbortController();
+          const espera = setTimeout(() => control.abort(),30000);
+          try {
+            const resp = await pedir('enlace',{enlace:clave,correo:direccion},control.signal);
+            if (resp.ok && resp.datos.correo === direccion) { abrir(resp.datos,puente); return; }
+            errorAcceso(resp.error || 'El enlace no corresponde a esta solicitud.');
+          } catch (_) {
+            errorAcceso('No se pudo completar el acceso. Inténtalo otra vez.');
+          } finally { clearTimeout(espera); }
+          recibiendo = false;
+          if (receptor === puente) puente.postMessage('falló');
+          abriendo.hidden = true;
+          login.hidden = false;
+        };
+      } catch (_) { cerrarReceptor(); }
+    }
+    async function enviarAlOrigen(clave) {
+      if (!window.BroadcastChannel || !window.crypto?.subtle) return false;
+      let puente;
+      try {
+        puente = new BroadcastChannel('ff-entrada-' + await sello(clave));
+        return await new Promise(resolve => {
+          let enviado = false, espera;
+          const fin = valor => { clearTimeout(espera); puente.close(); resolve(valor); };
+          puente.onmessage = e => {
+            if (e.data === 'aquí' && !enviado) {
+              enviado = true;
+              // Solo se entrega el enlace efímero al solicitante. La sesión queda en su pestaña.
+              puente.postMessage({enlace:clave});
+              clearTimeout(espera);
+              espera = setTimeout(() => fin(false),2500);
+            } else if (e.data === 'recibido' && enviado) {
+              clearTimeout(espera);
+              espera = setTimeout(() => fin('pendiente'),33000);
+            } else if (e.data === 'abierto' && enviado) fin('abierto');
+            else if (e.data === 'falló' && enviado) fin('falló');
+          };
+          espera = setTimeout(() => fin(false),1200);
+          puente.postMessage('disponible');
+        });
+      } catch (_) { if (puente) puente.close(); return false; }
     }
     async function entrarConEnlace() {
       if (!entrada || document.visibilityState !== 'visible' || document.prerendering) return;
@@ -800,21 +909,31 @@ var facturacionHoraria = (function () {
       document.removeEventListener('prerenderingchange',entrarConEnlace);
       const clave = entrada[1];
       entrada = null;
-      const control = new AbortController();
-      const espera = setTimeout(() => control.abort(),30000);
-      try {
-        const r = await pedir('enlace',{enlace:clave},control.signal);
-        if (r.ok) { abrir(r.datos); return; }
-        aviso.textContent = r.error || 'Este enlace ya no está disponible. Solicita un nuevo correo.';
-      } catch (_) {
-        aviso.textContent = 'No pudimos abrir el enlace. Si ya no es válido, solicita un nuevo correo.';
-      } finally { clearTimeout(espera); }
-      el('ffAbriendo').hidden = true;
+      const estado = await enviarAlOrigen(clave);
+      if (estado === 'abierto' || estado === 'pendiente') {
+        abriendo.querySelector('h1').textContent = estado === 'abierto' ? 'Ya entraste a Facturación' : 'Revisa la pestaña de Facturación';
+        abriendo.querySelector('p').textContent = 'Vuelve a la pestaña donde solicitaste el acceso. Puedes cerrar esta pestaña.';
+        if (estado === 'abierto' && history.length === 1) window.close();
+        return;
+      }
+      if (!estado) {
+        const control = new AbortController();
+        const espera = setTimeout(() => control.abort(),30000);
+        try {
+          const r = await pedir('enlace',{enlace:clave},control.signal);
+          if (r.ok) { abrir(r.datos); return; }
+          errorAcceso(r.error || 'Este enlace ya no está disponible. Solicita un nuevo correo.');
+        } catch (_) {
+          errorAcceso('No pudimos abrir el enlace. Comprueba tu conexión y vuelve a intentarlo.');
+        } finally { clearTimeout(espera); }
+      } else errorAcceso('No se pudo entrar. Revisa el aviso en la pestaña donde solicitaste el acceso.');
+      abriendo.hidden = true;
       login.hidden = false;
       correo.focus();
     }
     function ponerCodigo(texto) {
       const valor = texto.trim();
+      limpiarAviso();
       if (!/^\d{8}$/.test(valor)) {
         codigo.value = '';
         aviso.textContent = 'Copia solo los ocho dígitos del correo.';
@@ -840,52 +959,72 @@ var facturacionHoraria = (function () {
         codigo.focus();
       }
     };
-    function paso(verificar) {
+    function paso(modo) {
       revision++;
+      limpiarAviso();
+      const inicial = modo === 'correo', verificar = modo === 'codigo';
+      if (inicial) cerrarReceptor();
       el('ffTengo').hidden = verificar;
-      el('ffPegar').hidden = !verificar;
-      el('ffVerifica').hidden = el('ffVolver').hidden = !verificar;
-      correo.readOnly = codigo.required = verificar;
-      codigo.value = aviso.textContent = '';
+      el('ffTengo').classList.toggle('espera',modo === 'espera');
+      el('ffPegar').hidden = el('ffVerifica').hidden = !verificar;
+      el('ffVolver').hidden = inicial;
+      correo.readOnly = !inicial;
+      codigo.required = verificar;
+      codigo.value = '';
+      solicitar.hidden = modo === 'espera';
       solicitar.textContent = verificar ? 'Entrar' : 'Solicitar código';
-      (verificar ? codigo : correo).focus();
+      if (inicial) correo.focus();
+      if (verificar) codigo.focus();
     }
-    el('ffVolver').onclick = () => paso(false);
+    el('ffVolver').onclick = () => paso('correo');
     el('ffTengo').onclick = () => {
       if (!correo.reportValidity()) return;
-      paso(true);
-      aviso.textContent = 'Introduce el último código que llegó a este correo. Dura diez minutos.';
+      if (correo.readOnly) paso('codigo');
+      else gestionarEntrada('preparar');
     };
-    login.onsubmit = async function(e) {
+    login.onsubmit = e => {
       e.preventDefault();
-      const confirmar = codigo.required;
-      if (solicitar.disabled) return;
+      if (!solicitar.hidden) gestionarEntrada(codigo.required ? 'confirmar' : 'solicitar');
+    };
+    async function gestionarEntrada(accion) {
+      if (solicitar.disabled || recibiendo) return;
+      const confirmar = accion === 'confirmar', manual = accion === 'preparar';
       const control = new AbortController();
       const espera = setTimeout(() => control.abort(),30000);
       solicitar.disabled = el('ffVolver').disabled = el('ffTengo').disabled = true;
       correo.readOnly = true;
-      aviso.textContent = confirmar ? 'Verificando…' : 'Solicitando código…';
+      limpiarAviso();
+      aviso.textContent = confirmar ? 'Verificando…' : (manual ? 'Comprobando correo…' : 'Solicitando acceso…');
       try {
         const r = await pedir(confirmar ? 'confirmar' : 'solicitar',{
-          correo:correo.value.trim(),codigo:codigo.value
+          correo:correo.value.trim(),codigo:codigo.value,soloCodigo:manual
         },control.signal);
-        if (!r.ok) { aviso.textContent = r.error; return; }
-        if (!confirmar) {
-          paso(true);
-          aviso.textContent = 'Si tu correo está autorizado, elige «Entrar a Facturación» en el mensaje o pega aquí los ocho dígitos. Revisa también Spam. Si te acaban de autorizar, vuelve a solicitarlo después de un minuto.';
-        } else {
-          abrir(r.datos);
+        if (!r.ok) {
+          if (!confirmar) paso('correo');
+          errorAcceso(r.error || 'No pudimos comprobar el correo. Inténtalo otra vez.',r.estado === 'desconocido');
+          return;
         }
-      } catch (e) {
-        if (!confirmar) paso(true);
-        aviso.textContent = confirmar ? 'No se pudo verificar el código. Reintenta o solicita uno nuevo.' :
-          'No pudimos confirmar el envío. Si recibes el código, introdúcelo aquí. Si no llega en un minuto, pulsa «Cambiar correo o reenviar».';
+        if (confirmar) { abrir(r.datos); return; }
+        if (manual) {
+          paso('codigo');
+          aviso.textContent = 'Introduce el último código que llegó a este correo.';
+          return;
+        }
+        paso('espera');
+        esperarEnlace(r);
+        aviso.textContent = (r.estado === 'pendiente' ? 'Usa el último mensaje recibido. ' : 'Revisa tu correo y la carpeta de spam. ') +
+          'Pulsa «Entrar a Facturación» en el mensaje.' +
+          (receptor ? ' Deja esta pestaña abierta y entrarás aquí desde el mismo navegador.' : '');
+      } catch (_) {
+        if (!confirmar) paso('correo');
+        errorAcceso(confirmar ? 'No se pudo verificar el código. Inténtalo de nuevo.' :
+          'No pudimos confirmar la solicitud. Si recibes el mensaje, usa el enlace o pulsa «Ya tengo un código».');
       } finally {
         clearTimeout(espera);
         solicitar.disabled = el('ffVolver').disabled = el('ffTengo').disabled = false;
-        correo.readOnly = codigo.required;
+        correo.readOnly = !el('ffVolver').hidden;
       }
-    };
+    }
     async function administrar(op,correos) {
       const mensaje = el('ffAvisoAdmin');
       mensaje.textContent = 'Consultando…';
@@ -926,6 +1065,8 @@ var facturacionHoraria = (function () {
       document.addEventListener('visibilitychange',entrarConEnlace);
       document.addEventListener('prerenderingchange',entrarConEnlace);
       entrarConEnlace();
+    } else if (incompleto) {
+      errorAcceso('El enlace llegó incompleto. Abre el mensaje más reciente o selecciona «Ya tengo un código».');
     } else if (anterior) {
       aviso.textContent = 'Para un correo anterior, pulsa «Ya tengo un código» y pega los ocho dígitos del mensaje.';
     }
@@ -938,7 +1079,9 @@ var facturacionHoraria = (function () {
       setTimeout(salir,Math.max(1,sesion.hasta - Date.now()));
       window.addEventListener('pageshow',e => { if (e.persisted) location.reload(); });
     }
-    return { pedir, activa:!!sesion, prueba };
+    return { pedir, activa:!!sesion, prueba,
+      get ingresando() { return !sesion && (!abriendo.hidden || !!receptor || solicitar.disabled || codigo.required); }
+    };
   })();
 
   function cargar() {
@@ -974,7 +1117,7 @@ var facturacionHoraria = (function () {
     fetch(location.pathname + '?v=' + new Date().getTime(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.text() : null; })
       .then(function (t) {
-        if (!t || t.indexOf('</html>') < 0) return;
+        if (acceso.ingresando || !t || t.indexOf('</html>') < 0) return;
         if (MIO.some(function (x) { return t.indexOf(x) < 0; }) || (huella !== null && t !== huella)) location.reload();
         huella = t;
       })
@@ -2280,7 +2423,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
 
   var S = {
     tab: 'hoy', periodo: '90', iva: true, fechaElegida: null, detalleDia: 'resumen',
-    diasAnalisis: 7, finAnalisis: null,
+    diasAnalisis: 7, finAnalisis: null, desdeAnalisis: null,
     convenioPeriodo: 'dia', convenioFecha: null, convenioDesde: null, convenioHasta: null, convenioHoyVisto: null,
     datos: null, prep: null, cache: {}, cargando: false, error: null, cargadoEn: 0, cargadoPara: null, intentoEn: 0, timer: null,
     hoy: null, charts: [], orden: { col: 'venta', dir: -1 }, sucSel: null, ultimoCalculoMs: 0
@@ -2758,9 +2901,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       if (acc === 'reintentar') { S.error = null; pedirHistorico(); dibujar(); }
       else if (acc === 'reintentar-graficas') dibujar();
       else if (acc === 'dias-analisis') {
-        S.diasAnalisis = Number(el.dataset.v);
+        const ayer = Est.sumarDias(hoyCaracas(),-1);
+        if (el.dataset.v === 'rango') {
+          if (S.desdeAnalisis === null) {
+            S.finAnalisis = S.finAnalisis || ayer;
+            S.desdeAnalisis = Est.sumarDias(S.finAnalisis,1-S.diasAnalisis);
+            if (S.desdeAnalisis < HIST_DESDE) S.desdeAnalisis = HIST_DESDE;
+          }
+        } else {
+          S.diasAnalisis = Number(el.dataset.v);
+          S.desdeAnalisis = null;
+          if (!S.finAnalisis || S.finAnalisis < HIST_DESDE || S.finAnalisis >= ayer) S.finAnalisis = null;
+        }
         dibujar(true);
-        document.querySelector('.analisis [aria-pressed="true"]').focus({preventScroll:true});
+        document.querySelector('.analisis [aria-pressed="true"]')?.focus({preventScroll:true});
       }
       else if (acc === 'periodo') { S.periodo = el.getAttribute('data-v'); guardarPref(); dibujar(true); }
       else if (acc === 'iva') { S.iva = el.getAttribute('data-v') === '1'; guardarPref(); dibujar(true); }
@@ -2791,13 +2945,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     }
   }
   function alCambiar(e) {
-    if (e.target.id === 'finAnalisis') {
-      const ayer = Est.sumarDias(hoyCaracas(), -1);
-      if (e.target.validity.valid && e.target.value >= HIST_DESDE && e.target.value <= ayer) {
-        S.finAnalisis = e.target.value === ayer ? null : e.target.value;
-      }
-      dibujar(true);
-      diaElemento('finAnalisis').focus({preventScroll:true});
+    if (e.target.id === 'finAnalisis' || e.target.id === 'desdeAnalisis') {
+      const fin = diaElemento('finAnalisis').value;
+      const desde = diaElemento('desdeAnalisis');
+      S.finAnalisis = !desde && fin === Est.sumarDias(hoyCaracas(),-1) ? null : fin;
+      if (desde) S.desdeAnalisis = desde.value;
+      // Mantener los dos calendarios montados mientras se edita el intervalo.
+      const zona = document.querySelector('.analisis .a-resultados');
+      if (zona) zona.innerHTML = vistaAnalisis(true);
       return;
     }
     if (e.target.id === 'hselSuc') { S.sucSel = e.target.value; dibujar(true); }
@@ -2923,8 +3078,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   /* ============================== HISTÓRICO ============================== */
 
   /* Análisis de dos ventanas consecutivas. Plade informa los importes por sucursal con IVA. */
-  function vistaAnalisis() {
-    const n = S.diasAnalisis, ayer = Est.sumarDias(hoyCaracas(), -1), fin = S.finAnalisis || ayer;
+  function vistaAnalisis(soloResultados) {
+    const ayer = Est.sumarDias(hoyCaracas(),-1), fin = S.finAnalisis ?? ayer;
+    const libre = S.desdeAnalisis !== null;
+    const desde = libre ? S.desdeAnalisis : (fin ? Est.sumarDias(fin,1-S.diasAnalisis) : '');
+    const n = libre ? (desde && fin ? Est.difDias(desde,fin)+1 : 0) : S.diasAnalisis;
+    const fechaCampo = (id,etiqueta,valor) => '<label for="' + id + '">' + etiqueta +
+      '<input type="date" id="' + id + '" required min="' + HIST_DESDE + '" max="' + ayer + '" value="' + esc(valor) + '"></label>';
+    const prefijo = soloResultados ? '' : '<div class="analisis"><div class="hctl"><div class="hseg" role="group" aria-label="Duración de cada período">' +
+      [1,7,14,30,60,90,180,365].map(d => '<button type="button" class="' + (!libre && n === d ? 'activa' : '') +
+        '" data-accion="dias-analisis" data-v="' + d + '" aria-pressed="' + (!libre && n === d) + '">' +
+        d + (d === 1 ? ' día' : ' días') + '</button>').join('') +
+      '<button type="button" class="a-personal' + (libre ? ' activa' : '') +
+      '" data-accion="dias-analisis" data-v="rango" aria-pressed="' + libre + '">Personalizado</button></div>' +
+      '<div class="a-fechas">' + (libre ? fechaCampo('desdeAnalisis','Desde',desde) : '') +
+      fechaCampo('finAnalisis',libre ? 'Hasta' : 'Último día del período',fin) +
+      '</div></div><div class="a-resultados" aria-live="polite">';
+    const finHTML = soloResultados ? '' : '</div></div>';
+    const aviso = texto => prefijo + '<p class="a-aviso" role="alert">' + texto + '</p>' + finHTML;
+    if (!fin || !desde || !Number.isInteger(n)) return aviso('Completa las fechas para calcular el período.');
+    if (fin > ayer || fin < HIST_DESDE || (libre && (desde < HIST_DESDE || desde > ayer)))
+      return aviso('Selecciona días cerrados entre el ' + fechaDMA(HIST_DESDE) + ' y el ' + fechaDMA(ayer) + '.');
+    if (n <= 0) return aviso('La fecha «Desde» debe ser anterior o igual a «Hasta».');
     const campos = S.datos.campos || ['fecha','venta','ventaSinIva','tk','un','convVenta','convTk','convUn','sucursales'];
     const indice = campo => campos.indexOf(campo);
     const porDia = new Map();
@@ -2965,15 +3140,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       return a;
     }
     const act = agrupar(fin), ant = agrupar(Est.sumarDias(fin,-n));
-    let h = '<div class="analisis"><div class="hctl"><div class="hseg" role="group" aria-label="Duración de cada período">' +
-      [7,30,90].map(d => '<button type="button" class="' + (n === d ? 'activa' : '') + '" data-accion="dias-analisis" data-v="' +
-        d + '" aria-pressed="' + (n === d) + '">' + d + ' días</button>').join('') +
-      '</div><div class="hctl2"><label for="finAnalisis">Último día del período</label><input type="date" id="finAnalisis" required min="' +
-      HIST_DESDE + '" max="' + ayer + '" value="' + fin + '"></div></div>';
+    let h = prefijo;
+    if (libre) h += '<div class="hsub">' + n + (n === 1 ? ' día seleccionado' : ' días seleccionados') +
+      ' · Comparación con ' + ant.rango + '</div>';
     if (act.dias < n || ant.dias < n) {
       const cobertura = x => '<div class="hcomp"><span>' + x.rango + '</span><b>' + x.dias + ' de ' + n + ' días</b></div>';
+      if (act.dias === n) h += tarjeta('Ventas propias con IVA',act.rango + ' · USD',
+        '<div class="hgrande">' + monto(act.v) + '</div>',' class="ht hres"');
       return h + tarjeta('Faltan cierres para comparar', 'Elige otra fecha o un período más corto. Los días con ventas en cero sí cuentan.',
-        cobertura(act) + cobertura(ant)) + '</div>';
+        cobertura(act) + cobertura(ant)) + finHTML;
     }
 
     // Los cocientes conservan la precisión hasta el último paso. El segundo efecto absorbe el redondeo del primero.
@@ -3047,7 +3222,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     } else {
       h += tarjeta('Aporte de cada sucursal','Falta el desglose de alguna fecha o su suma difiere del total de Plade.', '');
     }
-    return h + '</div>';
+    return h + finHTML;
   }
 
   function vistaHistorico(G) {
@@ -4128,7 +4303,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
         'Se muestra el salto cuando el valor p es inferior al 1 % y el cambio absoluto alcanza al menos el 5 % del nivel anterior.'],
 
       ['analisis','Qué períodos se comparan',
-        'Selecciona 7, 30 o 90 días cerrados y elige la última fecha. La referencia son los días inmediatamente anteriores de igual duración. Por defecto termina ayer en Venezuela. Ambas ventanas requieren todos los cierres, incluidos los días registrados en cero.',
+        'Elige 1, 7, 14, 30, 60, 90, 180 o 365 días cerrados, o pulsa «Personalizado» para indicar «Desde» y «Hasta». Se incluyen las dos fechas. La comparación usa los días inmediatamente anteriores, con la misma duración. Por defecto el período termina ayer en Venezuela. Cada día necesita un cierre, incluso si registró cero ventas. Si solo está completo el período elegido, se muestra su venta sin calcular variaciones.',
         'Los importes usan ventas propias con IVA. El subíndice 1 indica el período elegido y el 0, el anterior. El cambio porcentual requiere una base positiva.',
         ecuacion('\\Delta V=V_1-V_0'), ecuacion('g=100\\,\\frac{\\Delta V}{V_0}')],
       ['analisis','Cantidad de tickets e importe por ticket',
