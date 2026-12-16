@@ -33,6 +33,13 @@
   .ff-form input,.ff-form textarea {display:block;min-width:0;width:100%;margin:5px 0 10px;padding:11px 12px;border:1px solid #b2bfd7;border-radius:9px;font:inherit;font-weight:400;font-size:16px}
   .ff-form button,.ff-sesion button {background:#fff;font:inherit;color:var(--azul);border:0;cursor:pointer;padding:7px;border-radius:8px;font-weight:600}
   .ff-form button[type=submit] {background:var(--azul);color:white;padding:11px 15px}
+  #ffVerifica input {font:700 24px/1.3 ui-monospace,monospace;text-align:center;letter-spacing:.13em;color:#173b90;background:#f2f6ff}
+  #ffPegar {margin-bottom:8px;padding:8px 0}
+  #ffVistaCodigo {text-align:center}
+  #ffNumero {display:block;border:1px solid #bdcff7;border-radius:12px;background:#e8efff;color:#153ea4;
+    font:700 clamp(24px,8vw,38px)/1.4 ui-monospace,monospace;letter-spacing:.06em;margin:20px auto 16px;
+    padding:14px 0;user-select:all;white-space:nowrap;direction:ltr}
+  #ffCopiar {padding:12px 20px;background:var(--azul);color:white;font-size:16px}
   .ff-form button:disabled {opacity:.55;cursor:progress}
   .ff-sesion {display:flex;align-items:center;gap:6px;font-size:12px;margin:0 0 12px;flex-wrap:wrap}
   .ff-marca {font-weight:750;color:#214aae;letter-spacing:.3px;margin-right:auto;font-size:14px}
@@ -430,10 +437,18 @@
     <p>Ingresa con tu correo autorizado. El código de acceso dura 10 minutos.</p>
     <label>Correo electrónico<input name="correo" type="email" required autocomplete="email" maxlength="254"></label>
     <label hidden id="ffVerifica">Código de 8 dígitos<input name="codigo" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code"></label>
+    <button type="button" id="ffPegar" hidden>Pegar código</button>
     <button type="submit">Solicitar código</button>
     <button type="button" id="ffVolver" hidden>Cambiar correo o reenviar</button>
     <p id="ffAviso" role="status"></p>
   </form>
+  <section id="ffVistaCodigo" class="ff-form" hidden aria-labelledby="ffTituloCodigo">
+    <div class="ff-marca">FundaFarmacia</div>
+    <h1 id="ffTituloCodigo">Código de acceso</h1>
+    <strong id="ffNumero" hidden></strong>
+    <button id="ffCopiar" type="button" hidden>Copiar código</button>
+    <p id="ffEstadoCopia" role="status">Buscando la pestaña donde solicitaste el código…</p>
+  </section>
 </section>
 <main id="tablero" hidden>
   <div class="ff-sesion"><span class="ff-marca">FundaFarmacia</span>
@@ -832,6 +847,7 @@ var facturacionHoraria = (function () {
     const el = id => document.getElementById(id), login = el('ffLogin'), panel = el('ffPanel');
     const nombre = 'ff.acceso.v1', prueba = !!window.DATOS_PRUEBA && location.protocol === 'file:';
     let sesion = null, saliendo = false;
+    const enlaceCopia = /^#copiar=([a-f0-9]{64})$/.exec(location.hash);
     try {
       const datos = JSON.parse(sessionStorage.getItem(nombre));
       if (datos && datos.hasta > Date.now() && datos.token) sesion = datos;
@@ -858,7 +874,117 @@ var facturacionHoraria = (function () {
     }
     const correo = login.elements.correo, codigo = login.elements.codigo;
     const aviso = el('ffAviso'), solicitar = login.querySelector('button[type=submit]');
+    const permiteCopia = !!(window.BroadcastChannel && window.crypto?.subtle && window.TextEncoder);
+    let canal = null, temporizador, revision = 0;
+    function cerrarCopia() {
+      revision++;
+      clearTimeout(temporizador);
+      if (canal) { canal.postMessage('cerrar'); canal.close(); canal = null; }
+    }
+    function prepararCopia(r, hasta) {
+      if (!permiteCopia || !/^[a-f0-9]{64}$/.test(r.parte || '') || !/^[\w-]{43}$/.test(r.sello || '')) return;
+      try {
+        // El canal es único por solicitud. La otra pestaña necesita la parte del correo.
+        canal = new BroadcastChannel('ff-copia-' + r.sello);
+        canal.onmessage = e => {
+          if (e.target === canal && e.data === 'ver' && Date.now() < hasta)
+            canal.postMessage({parte:r.parte,hasta});
+        };
+        temporizador = setTimeout(cerrarCopia, Math.max(0, hasta-Date.now()));
+      } catch (_) { cerrarCopia(); }
+    }
+    async function mostrarCopia(mensaje) {
+      login.hidden = true;
+      el('ffVistaCodigo').hidden = false;
+      const numero = el('ffNumero'), boton = el('ffCopiar'), avisoCopia = el('ffEstadoCopia');
+      const ayuda = 'Copia los ocho dígitos del correo. Para usar este botón, abre el enlace en el mismo navegador y mantén abierta la pestaña donde pediste el código.';
+      let puente, limite, cerrado = false, recibido = false;
+      function ocultar(texto) {
+        cerrado = true;
+        clearTimeout(limite);
+        if (puente) puente.close();
+        numero.textContent = '';
+        boton.hidden = numero.hidden = true;
+        avisoCopia.textContent = texto;
+      }
+      const expirar = () => ocultar('Esta vista ya se cerró. Si necesitas otro código, solicítalo en Facturación.');
+      window.addEventListener('pagehide',expirar,{once:true});
+      const huella = async texto => new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(texto)));
+      try {
+        if (!permiteCopia) return ocultar(ayuda);
+        const sello = btoa(String.fromCharCode(...await huella(mensaje))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+        if (cerrado) return;
+        puente = new BroadcastChannel('ff-copia-' + sello);
+        limite = setTimeout(() => ocultar(ayuda), 5500);
+        puente.onmessage = async e => {
+          if (e.data === 'cerrar') return expirar();
+          const {parte,hasta} = e.data || {};
+          if (recibido || cerrado || !/^[a-f0-9]{64}$/.test(parte || '') || !Number.isFinite(hasta)) return;
+          recibido = true;
+          try {
+            const bytes = await huella(parte + ':' + mensaje);
+            if (cerrado || hasta <= Date.now() || hasta > Date.now()+600000) return expirar();
+            // Mismos seis bytes que se usan para generar el código en Apps Script.
+            const n = bytes.slice(0,6).reduce((a,b) => a*256+b,0);
+            numero.textContent = String(10000000 + (n % 90000000));
+            boton.hidden = numero.hidden = false;
+            avisoCopia.textContent = 'Copia el código y vuelve a la pestaña de Facturación. Es de un solo uso.';
+            clearTimeout(limite);
+            limite = setTimeout(expirar,hasta-Date.now());
+            boton.onclick = async () => {
+              if (cerrado || Date.now() >= hasta) return expirar();
+              try {
+                await navigator.clipboard.writeText(numero.textContent);
+                if (!cerrado) avisoCopia.textContent = 'Código copiado. Vuelve a Facturación y pulsa «Pegar código».';
+              } catch (_) {
+                if (cerrado) return;
+                const rango = document.createRange(), seleccion = getSelection();
+                rango.selectNodeContents(numero);
+                seleccion.removeAllRanges();
+                seleccion.addRange(rango);
+                avisoCopia.textContent = 'Código seleccionado. Usa la opción Copiar de tu dispositivo.';
+              }
+            };
+          } catch (_) { ocultar(ayuda); }
+        };
+        puente.postMessage('ver');
+      } catch (_) { ocultar(ayuda); }
+    }
+    if (enlaceCopia) {
+      mostrarCopia(enlaceCopia[1]);
+      return {activa:false, prueba:false};
+    }
+    window.addEventListener('pagehide',cerrarCopia);
+    function ponerCodigo(texto) {
+      const valor = texto.trim();
+      if (!/^\d{8}$/.test(valor)) {
+        codigo.value = '';
+        aviso.textContent = 'Copia solo los ocho dígitos del correo.';
+      } else {
+        codigo.value = valor;
+        aviso.textContent = 'Código pegado. Pulsa «Entrar».';
+      }
+      codigo.focus();
+    }
+    codigo.onpaste = e => {
+      if (!e.clipboardData) return;
+      e.preventDefault();
+      ponerCodigo(e.clipboardData.getData('text/plain'));
+    };
+    el('ffPegar').onclick = async () => {
+      const actual = revision;
+      try {
+        const texto = await navigator.clipboard.readText();
+        if (actual === revision && codigo.required) ponerCodigo(texto);
+      } catch (_) {
+        if (actual !== revision) return;
+        aviso.textContent = 'Pega el código en el campo o escribe los ocho dígitos.';
+        codigo.focus();
+      }
+    };
     function paso(verificar) {
+      cerrarCopia();
+      el('ffPegar').hidden = !verificar;
       el('ffVerifica').hidden = el('ffVolver').hidden = !verificar;
       correo.readOnly = codigo.required = verificar;
       codigo.value = aviso.textContent = '';
@@ -872,12 +998,18 @@ var facturacionHoraria = (function () {
       solicitar.disabled = el('ffVolver').disabled = true;
       aviso.textContent = confirmar ? 'Verificando…' : 'Solicitando código…';
       try {
-        const r = await pedir(confirmar ? 'confirmar' : 'solicitar',{correo:correo.value.trim(),codigo:codigo.value});
+        const inicio = Date.now();
+        const r = await pedir(confirmar ? 'confirmar' : 'solicitar',{
+          correo:correo.value.trim(),codigo:codigo.value,copia:!confirmar && permiteCopia
+        });
         if (!r.ok) { aviso.textContent = r.error; return; }
         if (!confirmar) {
           paso(true);
+          prepararCopia(r,inicio + 600000);
           aviso.textContent = 'Si tu cuenta está autorizada, recibirás un código por correo. Espera un minuto antes de solicitar otro.';
         } else {
+          cerrarCopia();
+          codigo.value = '';
           sessionStorage.setItem(nombre,JSON.stringify(r.datos));
           location.reload();
         }
