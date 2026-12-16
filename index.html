@@ -116,6 +116,37 @@
   #diaControles button[aria-pressed="true"] { background:var(--azul); border-color:var(--azul); color:#fff; }
   .dia-fecha label { font-size:13px; font-weight:600; }
 
+  /* Resultado diario y acumulado */
+  .un { margin-top:12px; padding:16px 18px; border-radius:18px; background:white;
+        color:var(--tinta); font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums; }
+  .un [hidden], .un[hidden] { display:none!important; }
+  .un h2 { font-size:16px; margin:0; }
+  .un .un-fila { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+  .un .un-tag { font-size:12px; font-weight:600; color:#40506a; padding:3px 9px; border-radius:20px; background:#edf1f8; }
+  .un .un-nota { font-size:12.5px; color:#596275; margin:6px 0 0; }
+  .un .un-cifras { display:flex; flex-wrap:wrap; gap:8px 24px; margin-top:10px; }
+  .un .un-cifras div { flex:auto; font-size:12px; color:#596275; }
+  .un .un-cifras b { display:block; font-size:clamp(20px,5.8vw,26px); line-height:1.25; color:var(--tinta); overflow-wrap:anywhere; }
+  .un .un-gana b { color:#087043; }
+  .un .un-pierde b, .un .un-alerta { color:#b0203a; }
+  .un .un-est { margin-top:10px; padding:9px 12px; background:#fff6e3; color:#7a4806; border-radius:10px; font-size:13px; }
+  .un details { margin-top:12px; border-top:1px solid var(--borde); }
+  .un summary { color:var(--azul); cursor:pointer; padding:12px 0 0; font-weight:600; }
+  .un .un-modos { display:flex; flex-wrap:wrap; gap:5px; margin:12px 0; }
+  .un button, .un input, .un textarea { font:inherit; font-size:14px; color:inherit; background:white;
+                                      border:1px solid #bec7dc; padding:8px 10px; border-radius:9px; min-width:0; }
+  .un input, .un textarea { display:block; width:100%; margin-top:4px; font-size:16px; }
+  .un textarea { font-size:13px; resize:vertical; }
+  .un button { cursor:pointer; }
+  .un button[aria-pressed=true], .un button[type=submit] { background:var(--azul); border-color:var(--azul); color:white; }
+  .un label { display:block; font-size:13px; margin:9px 0; min-width:0; }
+  .un .un-campos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:0 12px; }
+  .un :focus-visible { outline:3px solid #4f7bff; outline-offset:2px; }
+  .un form { margin-top:10px; }
+  .un form button { margin:6px 5px 0 0; }
+  .un .un-error { color:#b0203a; }
+  .un .un-exito { color:#087043; }
+
   /* Controles: período e IVA */
   .hctl { margin-top:12px; }
   .hseg { display:flex; gap:2px; padding:3px; border-radius:12px; background:#fff; }
@@ -307,8 +338,54 @@
     </div>
   </section>
   <div class="aviso" id="aviso"></div>
-  <div id="diaCierre" aria-live="polite" hidden></div>
-  <div id="contenido"></div>
+  <div id="diaCierre" hidden><div id="totalCierre" aria-live="polite"></div><div id="filasCierre"></div></div>
+  <div id="contenido">
+    <div id="totalVivo"></div>
+    <section id="utilidadNeta" class="un" aria-label="Utilidad neta del día" hidden>
+      <div id="unResultado" aria-live="polite"></div>
+      <details id="unEdicion">
+        <summary>Registrar o revisar el resultado</summary>
+        <div class="un-modos" role="group" aria-label="Fuente del resultado">
+          <button type="button" data-fuente="reporte" aria-pressed="true">Reporte</button>
+          <button type="button" data-fuente="manual" aria-pressed="false">Costos y gastos</button>
+          <button type="button" data-fuente="estimacion" aria-pressed="false">Estimación</button>
+        </div>
+        <div class="un-nota" id="unGuardado"></div>
+        <p class="un-nota">El margen neto es la ganancia o pérdida dividida entre las ventas sin IVA del mismo día, expresada en porcentaje.</p>
+        <form id="unReporte" autocomplete="off">
+          <p class="un-nota">Importa el resultado contable de todas las sucursales en USD, una fila por día. Usa estas tres columnas con sus encabezados y sin separadores de miles.</p>
+          <label>Archivo CSV o TSV<input id="unArchivo" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></label>
+          <label>O pega las columnas de Excel<textarea id="unTexto" rows="3" placeholder="Fecha;Ventas sin IVA;Utilidad neta" spellcheck="false"></textarea></label>
+          <p class="un-nota">Incluye la fecha seleccionada. Usa DD/MM/AAAA. Cada fila reemplaza el reporte de ese día.</p>
+          <button type="submit">Importar reporte</button>
+          <button type="button" data-quitar="reporte" hidden>Quitar este día</button>
+        </form>
+        <form id="unManual" autocomplete="off" hidden>
+          <p class="un-nota" id="unBase"></p>
+          <p class="un-nota">Usa el mismo corte de todas las sucursales. Registra cada concepto una vez e indica 0 cuando corresponda.</p>
+          <div class="un-campos">
+            <label>Costo de ventas<input name="costo" inputmode="decimal" required></label>
+            <label>Gastos operativos<input name="operativos" inputmode="decimal" required></label>
+            <label>Gastos financieros<input name="financieros" inputmode="decimal" required></label>
+            <label>Impuesto a la renta<input name="impuesto" inputmode="decimal" required></label>
+            <label>Otros resultados (+/−)<input name="otros" inputmode="text" required></label>
+          </div>
+          <p class="un-nota">De las ventas sin IVA se restan el costo, los gastos y el impuesto. En otros resultados suma ingresos y resta gastos adicionales.</p>
+          <button type="submit">Calcular y guardar</button>
+          <button type="button" data-quitar="manual" hidden>Quitar cálculo</button>
+        </form>
+        <form id="unEstimacion" autocomplete="off" hidden>
+          <label>Margen neto estimado del día (%)<input name="margen" inputmode="text" required></label>
+          <p class="un-nota">Se aplica a las ventas sin IVA del día y se actualiza con ellas. La estimación queda fuera del resultado contable.</p>
+          <button type="submit">Guardar estimación</button>
+          <button type="button" data-quitar="estimacion" hidden>Quitar estimación</button>
+        </form>
+        <div class="un-nota" id="unMensaje" role="status"></div>
+        <p class="un-nota" id="unLocal">Los datos ingresados se conservan solo en esta pestaña.</p>
+      </details>
+    </section>
+    <div id="filasVivo"></div>
+  </div>
   <div id="vistaHist" hidden></div>
   <section class="fh" id="fhPanel" hidden><h2>Ventas por hora</h2>
     <div class="fh-filtros"><label>Sucursal<select id="fhSucursal"><option value="">Todas las sucursales</option></select></label>
@@ -532,6 +609,7 @@ var facturacionHoraria = (function () {
     cortes: 'Con cortes guardados por esta página cada 10 minutos (Plade no respondió el reporte por hora).'
   };
   function pintar(d) {
+    pintar.ultimaConsulta = d;
     facturacionHoraria.actualizarSucursales(d);
     var ref = fechaCorta(d.sem), si = d.sinIva, h = [];
     document.getElementById('fecha').textContent = 'Facturación de hoy · ' + fechaCorta(d.hoy);
@@ -547,6 +625,8 @@ var facturacionHoraria = (function () {
            (vt ? '<div class="prec">' + PRECISION[d.precision || 'hora'] + '</div>' : '') +
            '</div>');
     h.push('<div class="mes"><span>Mes acumulado' + (si ? ' · sin IVA ' + n('mesSin', si.mes) : '') + '</span><b>' + n('mes', d.mes) + '</b></div>');
+    document.getElementById('totalVivo').innerHTML = h.join('');
+    h = [];
     var aLaHora = d.filas.some(function (f) { return f.semH > 0; });
     h.push('<div class="tarjeta"><div class="titulo">Sucursales frente al ' + (aLaHora ? ref + ' hasta las ' + esc(d.hora) : 'cierre del ' + ref) + '</div>');
     d.filas.forEach(function (f) {
@@ -565,7 +645,7 @@ var facturacionHoraria = (function () {
       (d.precision === 'minuto' ? 'los minutos de la hora en curso se reparten según el ritmo minuto a minuto de toda la empresa ese día (Libro de ventas).'
                                 : 'los minutos de la hora en curso, en proporción al tiempo transcurrido.') + '</div>');
     h.push('</div>');
-    document.getElementById('contenido').innerHTML = h.join('');
+    document.getElementById('filasVivo').innerHTML = h.join('');
     animar();
     document.getElementById('punto').className = 'punto';
     document.getElementById('estado').textContent = 'En vivo · ' + d.hora;
@@ -640,7 +720,8 @@ var facturacionHoraria = (function () {
   }
   cargar();
   setInterval(cargar, CADA);
-  window.addEventListener('hashchange', cargar);
+  // Al cambiar de enlace, descartar también la sesión de resultados del enlace anterior.
+  window.addEventListener('hashchange', function () { location.reload(); });
 
   // Si se publica una versión nueva de la página, la pestaña abierta la toma sola (sin recargar a mano).
   // Compara el código de esta pestaña con el publicado; si cambió, recarga (la clave después de # se conserva).
@@ -2037,7 +2118,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     for (i = 0; i < N; i++) P.fechas[i] = Est.sumarDias(f0, i);
     dias.forEach(function (r) {
       var j = Est.difDias(f0, r[idx.fecha]);
-      P.v[j] = +r[idx.venta] || 0; P.v0[j] = +r[idx.ventaSinIva] || 0;
+      P.v[j] = +r[idx.venta] || 0;
+      P.v0[j] = esNum(r[idx.ventaSinIva]) ? r[idx.ventaSinIva] : null;
       P.tk[j] = +r[idx.tk] || 0; P.un[j] = +r[idx.un] || 0;
       P.cv[j] = +r[idx.convVenta] || 0; P.ctk[j] = +r[idx.convTk] || 0; P.cun[j] = +r[idx.convUn] || 0;
       (r[idx.sucursales] || []).forEach(function (s) {
@@ -2213,6 +2295,271 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
   });
   function hoyCaracas() { return formatoDiaCaracas.format(new Date()); }
   function diaElemento(id) { return document.getElementById(id); }
+  // Importes en centavos de USD y márgenes en centésimas de punto porcentual.
+  // El reporte y el cálculo se concilian contra la misma venta, nunca contra el total con IVA.
+  const utilidad = (function () {
+    const el = diaElemento, panel = el('utilidadNeta'), edicion = el('unEdicion');
+    const formularios = { reporte: el('unReporte'), manual: el('unManual'), estimacion: el('unEstimacion') };
+    const campos = ['costo','operativos','financieros','impuesto','otros'];
+    let registros = {}, fecha, venta, corte, baseEdicion, modo = 'reporte';
+    let llave, almacen, version, listo = false;
+
+    function centavos(texto, firmado) {
+      // Un único separador decimal. Nunca adivinar si 1.234 significa 1234 o 1,234.
+      const m = /^([+-]?)(\d{1,11})(?:[.,](\d{1,2}))?$/.exec(texto.trim().replace('−','-'));
+      if (!m || (!firmado && m[1] === '-')) throw Error('Usa importes sin separador de miles, con hasta dos decimales. Solo el resultado o el margen admiten signo negativo.');
+      return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 100 + Number((m[3] || '').padEnd(2,'0')));
+    }
+    const redondearUSD = new Intl.NumberFormat('en-US',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2});
+    function base(sinIva, total) {
+      if (!esNum(sinIva) || !esNum(total) || sinIva < 0 || (sinIva === 0 && total !== 0)) return null;
+      const n = Number(redondearUSD.format(sinIva).replace('.',''));
+      return Number.isSafeInteger(n) ? n : null;
+    }
+    function dinero(n) { return usd(n / 100, true); }
+    function porcentaje(n) { return num(n / 100, 2) + ' %'; }
+    function proporcion(n, factor, divisor) {
+      // Redondear al centavo más próximo, también para pérdidas y empates de medio centavo.
+      const valor = BigInt(Math.abs(n)) * BigInt(factor), d = BigInt(divisor);
+      return Math.sign(n) * Number((valor + d / 2n) / d);
+    }
+    function manual(m) { return m.venta - m.costo - m.operativos - m.financieros - m.impuesto + m.otros; }
+    function conciliar(r, v) {
+      if (v === null) return { estado:'Sin base', aviso:'Faltan las ventas sin IVA de Plade para este día.' };
+      const a = r.reporte, b = r.manual;
+      if (!a && !b) return { estado:'Pendiente', aviso:'Importa el resultado contable o registra los costos y gastos del día.' };
+      const diferencia = (a && a.venta !== v) || (b && b.venta !== v);
+      if (diferencia) return { estado:'Revisar ventas', alerta:true,
+        aviso:'Las ventas sin IVA cambiaron o no coinciden. ' +
+          (a && a.venta !== v ? 'Reporte ' + dinero(a.venta) + '. ' : '') +
+          (b && b.venta !== v ? 'Cálculo ' + dinero(b.venta) + '. ' : '') + 'Actualiza los datos del mismo corte.' };
+      if (a && b && a.neto !== manual(b)) return { estado:'Por conciliar', alerta:true,
+        aviso:'Reporte ' + dinero(a.neto) + ' · Cálculo ' + dinero(manual(b)) + '. Diferencia de ' +
+          dinero(Math.abs(a.neto - manual(b))) + '. Revisa ambos resultados.' };
+      return { estado:a && b ? 'Ambas fuentes coinciden' : a ? 'Reporte contable' : 'Cálculo manual',
+               neto:a ? a.neto : manual(b) };
+    }
+    function cifras(n, v) {
+      const clase = n > 0 ? 'un-gana' : n < 0 ? 'un-pierde' : '';
+      const margen = n != null && v > 0 ? porcentaje(proporcion(n,10000,v)) : '—';
+      return '<div class="un-cifras ' + clase + '"><div>' + (n < 0 ? 'Pérdida' : n > 0 ? 'Ganancia' : 'Resultado') +
+        ' en USD<b>' + (n == null ? '—' : dinero(n)) + '</b></div><div>Margen neto<b>' + margen + '</b></div></div>' +
+        (v === 0 ? '<div class="un-nota">Sin ventas. El margen no se puede calcular.</div>' : '');
+    }
+    function pintarResultado() {
+      if (!fecha) return;
+      const r = registros[fecha] || {}, c = conciliar(r, venta);
+      let h = '<div class="un-fila"><h2>Utilidad neta</h2><span class="un-tag">' + c.estado + '</span></div>';
+      h += cifras(c.neto, venta);
+      h += '<div class="un-nota">' + esc(corte) + (venta === null ? '' : ' · Ventas sin IVA ' + dinero(venta)) + '</div>';
+      if (c.aviso) h += '<div class="un-nota' + (c.alerta ? ' un-alerta' : '') + '">' + c.aviso + '</div>';
+      if (r.estimacion != null && venta > 0 && Number.isSafeInteger(proporcion(r.estimacion,venta,10000))) {
+        h += '<div class="un-est">Estimación · ' + porcentaje(r.estimacion) +
+          ' de ventas sin IVA · <b>' + dinero(proporcion(r.estimacion,venta,10000)) + '</b></div>';
+      }
+      if (el('unResultado').innerHTML !== h) el('unResultado').innerHTML = h;
+      const m = r.manual, a = r.reporte;
+      el('unGuardado').textContent = [
+        a && 'Reporte ' + dinero(a.neto) + ' sobre ' + dinero(a.venta),
+        m && 'Cálculo ' + dinero(manual(m)) + ' sobre ' + dinero(m.venta)
+      ].filter(Boolean).join(' · ');
+      panel.querySelectorAll('[data-quitar]').forEach(b => { b.hidden = r[b.dataset.quitar] == null; });
+    }
+    function periodo(P, w) {
+      let v = 0, n = 0, faltan = 0, manuales = 0;
+      for (let i = w.a; i <= w.b; i++) {
+        const ventaDia = base(P.v0[i],P.v[i]), r = registros[P.fechas[i]] || {};
+        const c = conciliar(r,ventaDia);
+        if (c.neto == null) { faltan++; continue; }
+        if (!r.reporte) manuales++;
+        v += ventaDia;
+        n += c.neto;
+      }
+      const dias = w.b - w.a + 1;
+      const texto = faltan ? 'Hay resultados para ' + (dias - faltan) + ' de ' + dias +
+        ' días. Completa los días pendientes en Hoy → Resumen. Las estimaciones se excluyen.' :
+        'Ventas sin IVA ' + dinero(v) + ' · ' + (dias - manuales) + ' días con reporte y ' + manuales + ' con cálculo manual.';
+      return tarjeta('Utilidad neta del período', texto, faltan ? '' : cifras(n,v), ' class="ht un"');
+    }
+
+    // Una fila consolidada por fecha. Validar todo antes de reemplazar cualquier día.
+    function leerReporte(texto) {
+      const filas = texto.trim().split(/\r?\n/).filter(f => f.trim());
+      if (filas.length < 2) throw Error('Incluye los encabezados y por lo menos una fila de resultados.');
+      const sep = filas[0].includes('\t') ? '\t' : filas[0].includes(';') ? ';' : ',';
+      function columnas(f) {
+        const partes = [];
+        let inicio = 0, comillas = false;
+        for (let i = 0; i < f.length; i++) {
+          if (f[i] === '"') comillas = !comillas;
+          if (!comillas && f[i] === sep) { partes.push(f.slice(inicio,i)); inicio = i + 1; }
+        }
+        partes.push(f.slice(inicio));
+        return partes.map(x => x.trim().replace(/^"([^"]*)"$/, '$1').trim());
+      }
+      const cab = columnas(filas.shift()).map(x => x.toLowerCase().replace(/ +/g,' '));
+      if (cab.join('|') !== 'fecha|ventas sin iva|utilidad neta') throw Error('Las tres columnas deben ser Fecha, Ventas sin IVA y Utilidad neta, en ese orden.');
+      const lote = {};
+      filas.forEach((f,i) => {
+        try {
+          const cols = columnas(f);
+          if (cols.length !== 3) throw Error('Se requieren tres columnas. Usa punto y coma o tabulador si hay comas decimales.');
+          const dia = cols[0].replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
+            (_,d,m,y) => y + '-' + m.padStart(2,'0') + '-' + d.padStart(2,'0'));
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !Number.isFinite(Date.parse(dia)) ||
+              new Date(dia).toISOString().slice(0,10) !== dia || dia > hoyCaracas()) {
+            throw Error('Usa una fecha válida hasta hoy en formato DD/MM/AAAA o AAAA-MM-DD.');
+          }
+          if (lote[dia]) throw Error('Fecha duplicada. Usa un único resultado consolidado por día.');
+          lote[dia] = { venta:centavos(cols[1],false), neto:centavos(cols[2],true) };
+        } catch (e) { throw Error('Fila ' + (i + 2) + '. ' + e.message); }
+      });
+      return lote;
+    }
+
+    // Solo el navegador guarda los registros. La clave del enlace no se persiste.
+    const codificar = s => new TextEncoder().encode(s);
+    async function abrir() {
+      const k = clave();
+      if (k && window.crypto && crypto.subtle) {
+        try {
+          const hash = s => crypto.subtle.digest('SHA-256',codificar(s + k));
+          almacen = 'fact.utilidad.v1.' + Array.from(new Uint8Array(await hash('id:')).slice(0,12)).join('.');
+          llave = await crypto.subtle.importKey('raw',await hash('datos:'),'AES-GCM',false,['encrypt','decrypt']);
+          version = localStorage.getItem(almacen);
+          if (version) {
+            const {iv,datos} = JSON.parse(version);
+            const bytes = Uint8Array.from(atob(datos),x => x.charCodeAt(0));
+            const json = await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(iv)},llave,bytes);
+            registros = JSON.parse(new TextDecoder().decode(json));
+          }
+          el('unLocal').textContent = 'Los datos se guardan cifrados solo en este navegador. No se envían a Plade ni se comparten con otros equipos.';
+        } catch (e) {
+          llave = null;
+          el('unLocal').textContent = 'No se pudo abrir el almacenamiento local. Los nuevos datos solo durarán hasta recargar la página.';
+        }
+      }
+      listo = true;
+      if (fecha) { panel.hidden = false; rellenar(); pintarResultado(); }
+      if (S.tab === 'historico' && S.prep) dibujar(true);
+    }
+    async function guardar(cambios) {
+      if (!listo) throw Error('Espera a que termine la lectura de los datos guardados.');
+      const nuevos = Object.assign({},registros,cambios);
+      if (llave) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const datos = await crypto.subtle.encrypt({name:'AES-GCM',iv},llave,codificar(JSON.stringify(nuevos)));
+        const texto = JSON.stringify({iv:Array.from(iv),datos:btoa(Array.from(new Uint8Array(datos),b => String.fromCharCode(b)).join(''))});
+        if (localStorage.getItem(almacen) !== version) throw Error('Hay cambios en otra pestaña. Recarga antes de guardar.');
+        try { localStorage.setItem(almacen,texto); }
+        catch (e) { throw Error('No se pudo guardar en este navegador. Revisa el espacio disponible.'); }
+        version = texto;
+      }
+      registros = nuevos;
+    }
+    function avisar(texto, error) {
+      el('unMensaje').textContent = texto;
+      el('unMensaje').className = 'un-nota ' + (error ? 'un-error' : 'un-exito');
+    }
+    function fijarBase() {
+      baseEdicion = venta;
+      el('unBase').textContent = venta === null ? 'Espera las ventas sin IVA de Plade.' :
+        corte + ' · Ventas sin IVA ' + dinero(venta) + ' · Importes en USD.';
+    }
+    function rellenar() {
+      const r = registros[fecha] || {};
+      formularios.reporte.reset();
+      const decimal = v => v == null ? '' : (v / 100).toFixed(2).replace('.',',');
+      campos.forEach(c => { formularios.manual.elements[c].value = decimal(r.manual && r.manual[c]); });
+      formularios.estimacion.elements.margen.value = decimal(r.estimacion);
+      fijarBase();
+      avisar('');
+    }
+    function mostrar(id, dia, sinIva, total, hora) {
+      const lugar = el(id), cambia = fecha !== dia;
+      if (lugar.nextElementSibling !== panel) lugar.after(panel);
+      fecha = dia;
+      venta = base(sinIva,total);
+      corte = dia.split('-').reverse().join('/') + (hora ? ' · ' + hora : ' · Cierre');
+      panel.hidden = !listo;
+      if (cambia) { edicion.open = false; rellenar(); }
+      if (!edicion.open || modo !== 'manual') fijarBase();
+      pintarResultado();
+    }
+    async function registrar(quitar) {
+      const dia = fecha, fuente = modo, cambios = {};
+      let mensaje;
+      if (!dia || !listo) return;
+      function agregar(f, dato) {
+        cambios[f] = Object.assign({},registros[f],{[fuente]:dato});
+      }
+      if (quitar) {
+        agregar(dia,null);
+        mensaje = 'Se quitó el dato de esta fecha.';
+      } else if (fuente === 'reporte') {
+        const archivo = el('unArchivo').files[0], texto = el('unTexto').value.trim();
+        if (archivo && texto) throw Error('Selecciona el archivo o pega las filas. Usa una sola opción.');
+        if (archivo && archivo.size > 2000000) throw Error('Elige un reporte de menos de 2 MB.');
+        const lote = leerReporte(archivo ? await archivo.text() : texto);
+        if (!lote[dia]) throw Error('El reporte debe incluir la fecha consultada. Elige el día del reporte en el calendario.');
+        if (venta === null || lote[dia].venta !== venta) {
+          throw Error('Las ventas sin IVA del reporte (' + dinero(lote[dia].venta) + ') no coinciden con Plade para esta fecha. Revisa el corte.');
+        }
+        Object.keys(lote).forEach(f => {
+          // No sustituir un resultado ya conciliado por un reporte de otro corte.
+          if (f !== dia && S.prep) {
+            const j = Est.difDias(S.prep.f0,f);
+            if (j >= 0 && j < S.prep.N && S.prep.v[j] !== null &&
+                base(S.prep.v0[j],S.prep.v[j]) !== lote[f].venta) {
+              throw Error('Las ventas del ' + f + ' difieren del cierre en Plade. Revisa el reporte antes de importar.');
+            }
+          }
+          agregar(f,lote[f]);
+        });
+        mensaje = 'Días importados: ' + Object.keys(lote).length + '. Cada día se comprueba contra sus ventas en Plade.';
+      } else if (fuente === 'manual') {
+        if (venta === null) throw Error('Faltan las ventas sin IVA de Plade.');
+        if (baseEdicion !== venta) {
+          fijarBase();
+          throw Error('La venta cambió durante la edición. Revisa los importes del nuevo corte antes de volver a guardar.');
+        }
+        const m = {venta};
+        campos.forEach(c => { m[c] = centavos(formularios.manual.elements[c].value,c === 'otros'); });
+        agregar(dia,m);
+        mensaje = 'Cálculo registrado con las ventas de este corte.';
+      } else {
+        const tasa = centavos(formularios.estimacion.elements.margen.value,true);
+        if (!Number.isSafeInteger(proporcion(tasa,venta || 0,10000))) throw Error('El importe estimado es demasiado grande.');
+        if (venta === null || venta === 0) throw Error('Se requieren ventas sin IVA mayores que cero para estimar.');
+        agregar(dia,tasa);
+        mensaje = 'Estimación registrada por separado.';
+      }
+      if (dia !== fecha || modo !== fuente) return;
+      await guardar(cambios);
+      if (fecha === dia) {
+        rellenar();
+        pintarResultado();
+        avisar(mensaje);
+      }
+    }
+    function actuar(quitar) {
+      if (panel.getAttribute('aria-busy') === 'true') return;
+      panel.setAttribute('aria-busy','true');
+      registrar(quitar).catch(e => avisar(e.message,true)).finally(() => panel.removeAttribute('aria-busy'));
+    }
+    panel.querySelectorAll('[data-fuente]').forEach(b => {
+      b.onclick = () => {
+        modo = b.dataset.fuente;
+        panel.querySelectorAll('[data-fuente]').forEach(x => x.setAttribute('aria-pressed',String(x === b)));
+        Object.keys(formularios).forEach(k => { formularios[k].hidden = k !== modo; });
+        avisar('');
+      };
+    });
+    panel.querySelectorAll('[data-quitar]').forEach(b => { b.onclick = () => actuar(true); });
+    panel.addEventListener('submit',e => { e.preventDefault(); actuar(false); });
+    return { abrir, mostrar, periodo };
+  })();
+
   function elegirDia(fecha) {
     var max = hoyCaracas();
     var valido = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && Number.isFinite(Date.parse(fecha)) &&
@@ -2228,7 +2575,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     if (!fila) {
       var texto = S.error ? 'No se pudo consultar el cierre. ' + esc(S.error) :
         !datos ? 'Consultando el cierre de Plade…' : 'Sin registros cargados para esta fecha.';
-      destino.innerHTML = '<div class="hestado">' + texto +
+      diaElemento('utilidadNeta').hidden = true;
+      diaElemento('filasCierre').innerHTML = '';
+      diaElemento('totalCierre').innerHTML = '<div class="hestado">' + texto +
         (datos || S.error ? ' <button type="button" id="diaReintentar">Actualizar</button>' : '') + '</div>';
       return;
     }
@@ -2245,7 +2594,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
         '</span><span class="ven">' + importe(s[1]) + '</span></div><div class="b">' +
         cantidad(s[2]) + ' tickets · ' + cantidad(s[3]) + ' unidades</div></div>';
     }).join('');
-    destino.innerHTML = total + (filas ? '<div class="tarjeta"><div class="titulo">Ventas por sucursal</div>' + filas + '</div>' : '');
+    diaElemento('totalCierre').innerHTML = total;
+    utilidad.mostrar('totalCierre',fecha,valor('ventaSinIva'),valor('venta'));
+    diaElemento('filasCierre').innerHTML = filas ? '<div class="tarjeta"><div class="titulo">Ventas por sucursal</div>' + filas + '</div>' : '';
   }
   function mostrarDia() {
     var max = hoyCaracas(), fecha = S.fechaElegida || max, horas = S.detalleDia === 'horas';
@@ -2269,7 +2620,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       if ((!S.datos || Date.now() - S.cargadoEn > UNA_HORA) && !S.cargando) pedirHistorico();
       dibujarCierre();
     } else if (vivo && !datosVigentes) {
-      diaElemento('diaCierre').textContent = 'Esperando los datos de hoy de Plade.';
+      diaElemento('utilidadNeta').hidden = true;
+      diaElemento('filasCierre').innerHTML = '';
+      diaElemento('totalCierre').textContent = 'Esperando los datos de hoy de Plade.';
+    } else if (vivo && S.hoy) {
+      utilidad.mostrar('totalVivo',fecha,S.hoy.sinIva && S.hoy.sinIva.venta,S.hoy.venta,S.hoy.hora);
     }
   }
   function iniciar() {
@@ -2280,7 +2635,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
     if (typeof pintarOriginal === 'function') {
       window.pintar = function (d) { S.hoy = d; var r = pintarOriginal.apply(this, arguments); alActualizarHoy(); return r; };
     }
-    if (window.DATOS_PRUEBA) S.hoy = window.DATOS_PRUEBA;
+    S.hoy = window.DATOS_PRUEBA || (pintarOriginal && pintarOriginal.ultimaConsulta) || null;
+    utilidad.abrir();
     diaElemento('diaFecha').onchange = function () { elegirDia(this.value); };
     diaElemento('diaAnterior').onclick = function () { elegirDia(Est.sumarDias(S.fechaElegida || hoyCaracas(), -1)); };
     diaElemento('diaSiguiente').onclick = function () { elegirDia(Est.sumarDias(S.fechaElegida || hoyCaracas(), 1)); };
@@ -2603,6 +2959,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Est;
       '<div class="hcomp"><span>Frente al mismo período del año anterior</span>' +
       (anio ? chip(act.venta, anio.venta) : '<span class="hchip">sin datos</span>') + '</div>';
     h += tarjeta('Venta del período', 'Total facturado ' + ivaTxt + ' en ' + act.dias + ' días con ventas. El año anterior se alinea por día de la semana.', res, ' class="ht hres"');
+
+    h += utilidad.periodo(P,w);
 
     function k(et, val, a1, a0, tipo, sub, neutro) {
       return '<div class="hk"><div class="e">' + et + '</div><div class="v">' + val + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') +
