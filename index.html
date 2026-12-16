@@ -439,6 +439,7 @@
     <label hidden id="ffVerifica">Código de 8 dígitos<input name="codigo" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code"></label>
     <button type="button" id="ffPegar" hidden>Pegar código</button>
     <button type="submit">Solicitar código</button>
+    <button type="button" id="ffTengo">Ya tengo un código</button>
     <button type="button" id="ffVolver" hidden>Cambiar correo o reenviar</button>
     <p id="ffAviso" role="status"></p>
   </form>
@@ -863,8 +864,8 @@ var facturacionHoraria = (function () {
       try { sessionStorage.removeItem(nombre); } catch (e) {}
       location.replace(location.pathname);
     }
-    async function pedir(formato, campos) {
-      const r = await fetch(API, {method:'POST', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
+    async function pedir(formato, campos, signal) {
+      const r = await fetch(API, {method:'POST', signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
         body: JSON.stringify(Object.assign({formato:formato,token:sesion && sesion.token},campos || {}))});
       if (!r.ok) throw Error('Sin conexión');
@@ -984,6 +985,7 @@ var facturacionHoraria = (function () {
     };
     function paso(verificar) {
       cerrarCopia();
+      el('ffTengo').hidden = verificar;
       el('ffPegar').hidden = !verificar;
       el('ffVerifica').hidden = el('ffVolver').hidden = !verificar;
       correo.readOnly = codigo.required = verificar;
@@ -992,29 +994,45 @@ var facturacionHoraria = (function () {
       (verificar ? codigo : correo).focus();
     }
     el('ffVolver').onclick = () => paso(false);
+    el('ffTengo').onclick = () => {
+      if (!correo.reportValidity()) return;
+      paso(true);
+      aviso.textContent = 'Introduce el último código que llegó a este correo. Dura diez minutos.';
+    };
     login.onsubmit = async function(e) {
       e.preventDefault();
       const confirmar = codigo.required;
-      solicitar.disabled = el('ffVolver').disabled = true;
+      if (solicitar.disabled) return;
+      const control = new AbortController();
+      const espera = setTimeout(() => control.abort(),30000);
+      solicitar.disabled = el('ffVolver').disabled = el('ffTengo').disabled = true;
+      correo.readOnly = true;
       aviso.textContent = confirmar ? 'Verificando…' : 'Solicitando código…';
       try {
         const inicio = Date.now();
         const r = await pedir(confirmar ? 'confirmar' : 'solicitar',{
           correo:correo.value.trim(),codigo:codigo.value,copia:!confirmar && permiteCopia
-        });
+        },control.signal);
         if (!r.ok) { aviso.textContent = r.error; return; }
         if (!confirmar) {
           paso(true);
           prepararCopia(r,inicio + 600000);
-          aviso.textContent = 'Si tu cuenta está autorizada, recibirás un código por correo. Espera un minuto antes de solicitar otro.';
+          aviso.textContent = 'Si tu cuenta está autorizada, revisa Recibidos y Spam. Si te autorizaron después de pedir el código, solicítalo de nuevo. Espera un minuto entre solicitudes.';
         } else {
           cerrarCopia();
           codigo.value = '';
           sessionStorage.setItem(nombre,JSON.stringify(r.datos));
           location.reload();
         }
-      } catch (e) { aviso.textContent = 'No se pudo conectar con Facturación. Vuelve a intentarlo.'; }
-      finally { solicitar.disabled = el('ffVolver').disabled = false; }
+      } catch (e) {
+        if (!confirmar) paso(true);
+        aviso.textContent = confirmar ? 'No se pudo verificar el código. Reintenta o solicita uno nuevo.' :
+          'No pudimos confirmar el envío. Si recibes el código, introdúcelo aquí. Si no llega en un minuto, pulsa «Cambiar correo o reenviar».';
+      } finally {
+        clearTimeout(espera);
+        solicitar.disabled = el('ffVolver').disabled = el('ffTengo').disabled = false;
+        correo.readOnly = codigo.required;
+      }
     };
     async function administrar(op,correos) {
       const mensaje = el('ffAvisoAdmin');
